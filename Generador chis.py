@@ -11,66 +11,114 @@ TODO_CONJUNTO = set(range(1, 29))
 def es_secuencia_predecible(nums: list[int]) -> bool:
     """Evita pasos aritméticos constantes o 3 o más números consecutivos seguidos."""
     s = sorted(nums)
-    diffs = [s[i + 1] - s[i] for i in range(len(s) - 1)]
-    if len(set(diffs)) == 1:
-        return True
+    if len(s) >= 3:
+        diffs = [s[i + 1] - s[i] for i in range(len(s) - 1)]
+        if len(set(diffs)) == 1:
+            return True
 
-    seguidos = 1
-    for d in diffs:
-        if d == 1:
-            seguidos += 1
-            if seguidos >= 3:
-                return True
-        else:
-            seguidos = 1
+        seguidos = 1
+        for d in diffs:
+            if d == 1:
+                seguidos += 1
+                if consecutivos_alcanzados := (seguidos >= 3):
+                    return True
+            else:
+                seguidos = 1
     return False
 
 
 def contar_consecutivos(nums: list[int]) -> int:
-    """Cuenta pares adyacentes consecutivos en una combinación."""
+    """Cuenta pares adyacentes consecutivos dentro de una combinación."""
     s = sorted(nums)
     return sum(1 for i in range(len(s) - 1) if s[i + 1] - s[i] == 1)
 
 
-def validar_tablero_global(combos: list[list[int]], max_consec_total: int = 8) -> bool:
+def _repartir_pool_con_un_repetido(pool: list[int], tamanos_bloques: list[int]) -> list[list[int]]:
     """
-    Valida 30 casillas, cobertura completa (1-28) y repetición exacta:
-    1 unidad repetida y 1 veintena repetida (cada uno aparece 2 veces).
+    Reparte un pool de 9 números (1..9 o 20..28) en bloques cuya suma sea 10,
+    garantizando que 1 número aparezca exactamente 2 veces y los otros 8 aparezcan 1 vez.
     """
-    todos = [n for c in combos for n in c]
-    if len(todos) != 30 or set(todos) != TODO_CONJUNTO:
-        return False
+    if sum(tamanos_bloques) != 10 or len(pool) != 9:
+        raise ValueError("Se requieren 9 números y bloques que sumen 10 casillas.")
 
-    repetidos = [n for n in TODO_CONJUNTO if todos.count(n) > 1]
-    if len(repetidos) != 2 or any(todos.count(n) != 2 for n in repetidos):
-        return False
+    for _ in range(300):
+        repetido = random.choice(pool)
+        restantes = [n for n in pool if n != repetido]
+        random.shuffle(restantes)
 
-    rep_u = [n for n in repetidos if 1 <= n <= 9]
-    rep_d = [n for n in repetidos if 10 <= n <= 19]
-    rep_v = [n for n in repetidos if 20 <= n <= 28]
+        # Elegir 2 bloques distintos para colocar el número repetido
+        indices = list(range(len(tamanos_bloques)))
+        idx_rep_1, idx_rep_2 = random.sample(indices, 2)
 
-    if len(rep_u) != 1 or len(rep_d) != 0 or len(rep_v) != 1:
-        return False
+        bloques: list[list[int]] = []
+        cursor = 0
+        valido = True
 
-    total_consec = sum(contar_consecutivos(c) for c in combos)
-    return total_consec <= max_consec_total
+        for idx, tam in enumerate(tamanos_bloques):
+            parte: list[int] = []
+            if idx in (idx_rep_1, idx_rep_2):
+                parte.append(repetido)
+            faltan = tam - len(parte)
+            if faltan < 0:
+                valido = False
+                break
+            parte.extend(restantes[cursor : cursor + faltan])
+            cursor += faltan
+            parte.sort()
+            if es_secuencia_predecible(parte):
+                valido = False
+                break
+            bloques.append(parte)
+
+        if valido and cursor == len(restantes):
+            return bloques
+
+    # Respaldo inmediato garantizado
+    repetido = random.choice(pool)
+    restantes = [n for n in pool if n != repetido]
+    random.shuffle(restantes)
+    idx_rep_1, idx_rep_2 = random.sample(range(len(tamanos_bloques)), 2)
+
+    bloques = []
+    cursor = 0
+    for idx, tam in enumerate(tamanos_bloques):
+        parte = [repetido] if idx in (idx_rep_1, idx_rep_2) else []
+        faltan = tam - len(parte)
+        parte.extend(restantes[cursor : cursor + faltan])
+        cursor += faltan
+        bloques.append(sorted(parte))
+    return bloques
 
 
-def elegir_grupo_sin_patron(pool: list[int], cantidad: int, evitar_consec: bool = True) -> list[int] | None:
-    """Elige 'cantidad' números de 'pool' evitando patrones y, si es posible, consecutivos."""
-    for _ in range(120):
-        muestra = sorted(random.sample(pool, cantidad))
-        if es_secuencia_predecible(muestra):
-            continue
-        if evitar_consec and contar_consecutivos(muestra) > 0:
-            continue
-        return muestra
+def _repartir_decenas_sin_repetir(tamanos_bloques: list[int]) -> list[list[int]]:
+    """Reparte las 10 decenas (10..19) una sola vez en bloques que sumen 10."""
+    if sum(tamanos_bloques) != 10:
+        raise ValueError("Los bloques de decenas deben sumar 10 casillas.")
 
-    for _ in range(120):
-        muestra = sorted(random.sample(pool, cantidad))
-        if not es_secuencia_predecible(muestra):
-            return muestra
-    return None
+    for _ in range(300):
+        mezcla = DECENAS[:]
+        random.shuffle(mezcla)
+        bloques: list[list[int]] = []
+        cursor = 0
+        valido = True
+        for tam in tamanos_bloques:
+            parte = sorted(mezcla[cursor : cursor + tam])
+            cursor += tam
+            if es_secuencia_predecible(parte) or contar_consecutivos(parte) > 1:
+                valido = False
+                break
+            bloques.append(parte)
+        if valido:
+            return bloques
+
+    mezcla = DECENAS[:]
+    random.shuffle(mezcla)
+    bloques = []
+    cursor = 0
+    for tam in tamanos_bloques:
+        bloques.append(sorted(mezcla[cursor : cursor + tam]))
+        cursor += tam
+    return bloques
 
 
 def generar_combinaciones_g1() -> list[list[int]]:
@@ -80,56 +128,24 @@ def generar_combinaciones_g1() -> list[list[int]]:
     - 2 combinaciones de puras decenas (10-19)
     - 2 combinaciones de puras veintenas (20-28)
     """
-    # Intento estricto (pocos consecutivos)
-    for _ in range(5000):
-        combos: list[list[int]] = []
-        ok = True
+    mejor_resultado: list[list[int]] | None = None
+    mejor_consec = 999
 
-        for _ in range(2):
-            g = elegir_grupo_sin_patron(UNIDADES, 5, evitar_consec=False)
-            if g is None or es_secuencia_predecible(g):
-                ok = False
-                break
-            combos.append(g)
-        if not ok:
-            continue
+    for _ in range(150):
+        u_combos = _repartir_pool_con_un_repetido(UNIDADES, [5, 5])
+        d_combos = _repartir_decenas_sin_repetir([5, 5])
+        v_combos = _repartir_pool_con_un_repetido(VEINTENAS, [5, 5])
 
-        for _ in range(2):
-            g = elegir_grupo_sin_patron(DECENAS, 5, evitar_consec=True)
-            if g is None:
-                ok = False
-                break
-            combos.append(g)
-        if not ok:
-            continue
+        combos = sorted(u_combos + d_combos + v_combos)
+        consec = sum(contar_consecutivos(c) for c in combos)
+        if consec < mejor_consec:
+            mejor_consec = consec
+            mejor_resultado = combos
+        if consec <= 4:
+            return combos
 
-        for _ in range(2):
-            g = elegir_grupo_sin_patron(VEINTENAS, 5, evitar_consec=False)
-            if g is None or es_secuencia_predecible(g):
-                ok = False
-                break
-            combos.append(g)
-        if not ok:
-            continue
-
-        combos_ordenados = sorted(c[:] for c in combos)
-        if validar_tablero_global(combos_ordenados, max_consec_total=10):
-            return combos_ordenados
-
-    # Respaldo amplio (mantiene cobertura 1-28, 1 unidad + 1 veintena repetidas y sin secuencias obvias)
-    for _ in range(8000):
-        combos = (
-            [sorted(random.sample(UNIDADES, 5)) for _ in range(2)]
-            + [sorted(random.sample(DECENAS, 5)) for _ in range(2)]
-            + [sorted(random.sample(VEINTENAS, 5)) for _ in range(2)]
-        )
-        if any(es_secuencia_predecible(c) for c in combos):
-            continue
-        combos_ordenados = sorted(c[:] for c in combos)
-        if validar_tablero_global(combos_ordenados, max_consec_total=14):
-            return combos_ordenados
-
-    raise RuntimeError("No se pudo generar el Generador 1 en esta iteración.")
+    assert mejor_resultado is not None
+    return mejor_resultado
 
 
 def generar_combinaciones_g2() -> list[list[int]]:
@@ -139,73 +155,40 @@ def generar_combinaciones_g2() -> list[list[int]]:
     - Comb 2: 3 unidades, 2 decenas
     - Comb 3: 2 decenas, 3 veintenas
     - Comb 4: 3 decenas, 2 veintenas
-    - Comb 5: 2 veintenas, 3 unidades
-    - Comb 6: 3 veintenas, 2 unidades
+    - Comb 5: 3 unidades, 2 veintenas ("2 veintenas 3 unidades")
+    - Comb 6: 2 unidades, 3 veintenas ("3 veintenas 2 unidades")
     """
-    distribuciones = [
-        (2, 3, 0),
-        (3, 2, 0),
-        (0, 2, 3),
-        (0, 3, 2),
-        (3, 0, 2),
-        (2, 0, 3),
-    ]
+    # Índices de combinación (0..5) que reciben unidades, decenas y veintenas
+    u_slots = [(0, 2), (1, 3), (4, 3), (5, 2)]
+    d_slots = [(0, 3), (1, 2), (2, 2), (3, 3)]
+    v_slots = [(2, 3), (3, 2), (4, 2), (5, 3)]
 
-    for _ in range(6000):
-        combos: list[list[int]] = []
-        ok = True
+    mejor_resultado: list[list[int]] | None = None
+    mejor_consec = 999
 
-        for n_u, n_d, n_v in distribuciones:
-            partes: list[int] = []
-            if n_u > 0:
-                gu = elegir_grupo_sin_patron(UNIDADES, n_u, evitar_consec=True)
-                if gu is None:
-                    ok = False
-                    break
-                partes.extend(gu)
-            if n_d > 0:
-                gd = elegir_grupo_sin_patron(DECENAS, n_d, evitar_consec=True)
-                if gd is None:
-                    ok = False
-                    break
-                partes.extend(gd)
-            if n_v > 0:
-                gv = elegir_grupo_sin_patron(VEINTENAS, n_v, evitar_consec=True)
-                if gv is None:
-                    ok = False
-                    break
-                partes.extend(gv)
+    for _ in range(150):
+        u_parts = _repartir_pool_con_un_repetido(UNIDADES, [tam for _, tam in u_slots])
+        d_parts = _repartir_decenas_sin_repetir([tam for _, tam in d_slots])
+        v_parts = _repartir_pool_con_un_repetido(VEINTENAS, [tam for _, tam in v_slots])
 
-            combo = sorted(partes)
-            if es_secuencia_predecible(combo) or contar_consecutivos(combo) > 1:
-                ok = False
-                break
-            combos.append(combo)
+        armadas: list[list[int]] = [[] for _ in range(6)]
+        for (idx_c, _), parte in zip(u_slots, u_parts):
+            armadas[idx_c].extend(parte)
+        for (idx_c, _), parte in zip(d_slots, d_parts):
+            armadas[idx_c].extend(parte)
+        for (idx_c, _), parte in zip(v_slots, v_parts):
+            armadas[idx_c].extend(parte)
 
-        if not ok:
-            continue
+        combos = sorted(sorted(c) for c in armadas)
+        consec = sum(contar_consecutivos(c) for c in combos)
+        if consec < mejor_consec:
+            mejor_consec = consec
+            mejor_resultado = combos
+        if consec <= 3:
+            return combos
 
-        combos_ordenados = sorted(c[:] for c in combos)
-        if validar_tablero_global(combos_ordenados, max_consec_total=5):
-            return combos_ordenados
-
-    # Respaldo si se busca mayor flexibilidad en consecutivos
-    for _ in range(8000):
-        combos = []
-        for n_u, n_d, n_v in distribuciones:
-            partes = (
-                (random.sample(UNIDADES, n_u) if n_u else [])
-                + (random.sample(DECENAS, n_d) if n_d else [])
-                + (random.sample(VEINTENAS, n_v) if n_v else [])
-            )
-            combos.append(sorted(partes))
-        if any(es_secuencia_predecible(c) for c in combos):
-            continue
-        combos_ordenados = sorted(c[:] for c in combos)
-        if validar_tablero_global(combos_ordenados, max_consec_total=10):
-            return combos_ordenados
-
-    raise RuntimeError("No se pudo generar el Generador 2 en esta iteración.")
+    assert mejor_resultado is not None
+    return mejor_resultado
 
 
 def mostrar_bloque(titulo: str, subtitulo: str, combos: list[list[int]]) -> None:
@@ -219,7 +202,10 @@ def mostrar_bloque(titulo: str, subtitulo: str, combos: list[list[int]]) -> None
         nums_txt = "  -  ".join(f"**{n:02d}**" for n in c)
         st.markdown(f"**Comb {idx}:** {nums_txt}")
 
-    st.info(f"Números repetidos (1 unidad + 1 veintena): **{repetidos}** | Total casillas: **{len(todos)}**")
+    st.info(
+        f"Repetidos (1 unidad + 1 veintena): **{repetidos}** | "
+        f"Casillas: **{len(todos)}** | Números únicos: **{len(set(todos))}/28**"
+    )
 
 
 def main() -> None:
