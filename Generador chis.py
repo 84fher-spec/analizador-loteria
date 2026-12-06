@@ -1,5 +1,5 @@
 import random
-import sys
+import streamlit as st
 
 
 UNIDADES = list(range(1, 10))     # 1..9 (9 números)
@@ -9,42 +9,40 @@ TODO_CONJUNTO = set(range(1, 29))
 
 
 def es_secuencia_predecible(nums: list[int]) -> bool:
-    """Detecta progresiones aritméticas obvias o bloques totalmente consecutivos."""
+    """Evita pasos aritméticos constantes o 3 o más números consecutivos seguidos."""
     s = sorted(nums)
     diffs = [s[i + 1] - s[i] for i in range(len(s) - 1)]
-    # Paso constante (ej. 2, 4, 6, 8, 10 o 1, 2, 3, 4, 5)
     if len(set(diffs)) == 1:
         return True
-    # 3 o más consecutivos seguidos
-    consecutivos_seguidos = 1
+
+    seguidos = 1
     for d in diffs:
         if d == 1:
-            consecutivos_seguidos += 1
-            if consecutivos_seguidos >= 3:
+            seguidos += 1
+            if seguidos >= 3:
                 return True
         else:
-            consecutivos_seguidos = 1
+            seguidos = 1
     return False
 
 
 def contar_consecutivos(nums: list[int]) -> int:
-    """Cuenta pares adyacentes consecutivos dentro de una combinación."""
+    """Cuenta pares adyacentes consecutivos en una combinación."""
     s = sorted(nums)
     return sum(1 for i in range(len(s) - 1) if s[i + 1] - s[i] == 1)
 
 
-def validar_tablero_global(combos: list[list[int]], max_consecutivos_total: int = 2) -> bool:
-    """Verifica cobertura total (1-28), 30 casillas y repetición exacta (1 unidad + 1 veintena)."""
+def validar_tablero_global(combos: list[list[int]], max_consec_total: int = 8) -> bool:
+    """
+    Valida 30 casillas, cobertura completa (1-28) y repetición exacta:
+    1 unidad repetida y 1 veintena repetida (cada uno aparece 2 veces).
+    """
     todos = [n for c in combos for n in c]
-    if len(todos) != 30:
-        return False
-    if set(todos) != TODO_CONJUNTO:
+    if len(todos) != 30 or set(todos) != TODO_CONJUNTO:
         return False
 
     repetidos = [n for n in TODO_CONJUNTO if todos.count(n) > 1]
-    if len(repetidos) != 2:
-        return False
-    if any(todos.count(n) != 2 for n in repetidos):
+    if len(repetidos) != 2 or any(todos.count(n) != 2 for n in repetidos):
         return False
 
     rep_u = [n for n in repetidos if 1 <= n <= 9]
@@ -55,15 +53,12 @@ def validar_tablero_global(combos: list[list[int]], max_consecutivos_total: int 
         return False
 
     total_consec = sum(contar_consecutivos(c) for c in combos)
-    if total_consec > max_consecutivos_total:
-        return False
-
-    return True
+    return total_consec <= max_consec_total
 
 
 def elegir_grupo_sin_patron(pool: list[int], cantidad: int, evitar_consec: bool = True) -> list[int] | None:
-    """Selecciona 'cantidad' elementos de 'pool' intentando evitar consecutivos y patrones."""
-    for _ in range(250):
+    """Elige 'cantidad' números de 'pool' evitando patrones y, si es posible, consecutivos."""
+    for _ in range(120):
         muestra = sorted(random.sample(pool, cantidad))
         if es_secuencia_predecible(muestra):
             continue
@@ -71,10 +66,9 @@ def elegir_grupo_sin_patron(pool: list[int], cantidad: int, evitar_consec: bool 
             continue
         return muestra
 
-    # Respaldo si el pool es muy reducido (ej. 5 de 9 en unidades/veintenas)
-    for _ in range(250):
+    for _ in range(120):
         muestra = sorted(random.sample(pool, cantidad))
-        if not es_secuencia_predecible(muestra) and contar_consecutivos(muestra) <= 1:
+        if not es_secuencia_predecible(muestra):
             return muestra
     return None
 
@@ -86,11 +80,22 @@ def generar_combinaciones_g1() -> list[list[int]]:
     - 2 combinaciones de puras decenas (10-19)
     - 2 combinaciones de puras veintenas (20-28)
     """
-    for _ in range(2000):
+    # Intento estricto (pocos consecutivos)
+    for _ in range(5000):
         combos: list[list[int]] = []
         ok = True
+
         for _ in range(2):
-            g = elegir_grupo_sin_patron(UNIDADES, 5)
+            g = elegir_grupo_sin_patron(UNIDADES, 5, evitar_consec=False)
+            if g is None or es_secuencia_predecible(g):
+                ok = False
+                break
+            combos.append(g)
+        if not ok:
+            continue
+
+        for _ in range(2):
+            g = elegir_grupo_sin_patron(DECENAS, 5, evitar_consec=True)
             if g is None:
                 ok = False
                 break
@@ -99,17 +104,8 @@ def generar_combinaciones_g1() -> list[list[int]]:
             continue
 
         for _ in range(2):
-            g = elegir_grupo_sin_patron(DECENAS, 5)
-            if g is None:
-                ok = False
-                break
-            combos.append(g)
-        if not ok:
-            continue
-
-        for _ in range(2):
-            g = elegir_grupo_sin_patron(VEINTENAS, 5)
-            if g is None:
+            g = elegir_grupo_sin_patron(VEINTENAS, 5, evitar_consec=False)
+            if g is None or es_secuencia_predecible(g):
                 ok = False
                 break
             combos.append(g)
@@ -117,10 +113,23 @@ def generar_combinaciones_g1() -> list[list[int]]:
             continue
 
         combos_ordenados = sorted(c[:] for c in combos)
-        if validar_tablero_global(combos_ordenados, max_consecutivos_total=4):
+        if validar_tablero_global(combos_ordenados, max_consec_total=10):
             return combos_ordenados
 
-    raise RuntimeError("No se pudo generar una solución válida para el Generador 1.")
+    # Respaldo amplio (mantiene cobertura 1-28, 1 unidad + 1 veintena repetidas y sin secuencias obvias)
+    for _ in range(8000):
+        combos = (
+            [sorted(random.sample(UNIDADES, 5)) for _ in range(2)]
+            + [sorted(random.sample(DECENAS, 5)) for _ in range(2)]
+            + [sorted(random.sample(VEINTENAS, 5)) for _ in range(2)]
+        )
+        if any(es_secuencia_predecible(c) for c in combos):
+            continue
+        combos_ordenados = sorted(c[:] for c in combos)
+        if validar_tablero_global(combos_ordenados, max_consec_total=14):
+            return combos_ordenados
+
+    raise RuntimeError("No se pudo generar el Generador 1 en esta iteración.")
 
 
 def generar_combinaciones_g2() -> list[list[int]]:
@@ -142,25 +151,26 @@ def generar_combinaciones_g2() -> list[list[int]]:
         (2, 0, 3),
     ]
 
-    for _ in range(3000):
+    for _ in range(6000):
         combos: list[list[int]] = []
         ok = True
+
         for n_u, n_d, n_v in distribuciones:
             partes: list[int] = []
             if n_u > 0:
-                gu = elegir_grupo_sin_patron(UNIDADES, n_u)
+                gu = elegir_grupo_sin_patron(UNIDADES, n_u, evitar_consec=True)
                 if gu is None:
                     ok = False
                     break
                 partes.extend(gu)
             if n_d > 0:
-                gd = elegir_grupo_sin_patron(DECENAS, n_d)
+                gd = elegir_grupo_sin_patron(DECENAS, n_d, evitar_consec=True)
                 if gd is None:
                     ok = False
                     break
                 partes.extend(gd)
             if n_v > 0:
-                gv = elegir_grupo_sin_patron(VEINTENAS, n_v)
+                gv = elegir_grupo_sin_patron(VEINTENAS, n_v, evitar_consec=True)
                 if gv is None:
                     ok = False
                     break
@@ -176,106 +186,72 @@ def generar_combinaciones_g2() -> list[list[int]]:
             continue
 
         combos_ordenados = sorted(c[:] for c in combos)
-        if validar_tablero_global(combos_ordenados, max_consecutivos_total=3):
+        if validar_tablero_global(combos_ordenados, max_consec_total=5):
             return combos_ordenados
 
-    raise RuntimeError("No se pudo generar una solución válida para el Generador 2.")
+    # Respaldo si se busca mayor flexibilidad en consecutivos
+    for _ in range(8000):
+        combos = []
+        for n_u, n_d, n_v in distribuciones:
+            partes = (
+                (random.sample(UNIDADES, n_u) if n_u else [])
+                + (random.sample(DECENAS, n_d) if n_d else [])
+                + (random.sample(VEINTENAS, n_v) if n_v else [])
+            )
+            combos.append(sorted(partes))
+        if any(es_secuencia_predecible(c) for c in combos):
+            continue
+        combos_ordenados = sorted(c[:] for c in combos)
+        if validar_tablero_global(combos_ordenados, max_consec_total=10):
+            return combos_ordenados
+
+    raise RuntimeError("No se pudo generar el Generador 2 en esta iteración.")
 
 
-def formatear_bloque(titulo: str, combos: list[list[int]]) -> str:
+def mostrar_bloque(titulo: str, subtitulo: str, combos: list[list[int]]) -> None:
+    st.subheader(titulo)
+    st.caption(subtitulo)
+
     todos = [n for c in combos for n in c]
     repetidos = sorted({n for n in todos if todos.count(n) > 1})
-    lineas = [f"=== {titulo} ==="]
+
     for idx, c in enumerate(combos, start=1):
-        nums_str = " - ".join(f"{n:02d}" for n in c)
-        lineas.append(f"Comb {idx}: [{nums_str}]")
-    lineas.append(f"Repetidos (1 unidad + 1 veintena): {repetidos}")
-    return "\n".join(lineas)
+        nums_txt = "  -  ".join(f"**{n:02d}**" for n in c)
+        st.markdown(f"**Comb {idx}:** {nums_txt}")
+
+    st.info(f"Números repetidos (1 unidad + 1 veintena): **{repetidos}** | Total casillas: **{len(todos)}**")
 
 
-def iniciar_gui() -> None:
-    import tkinter as tk
-    from tkinter import ttk
+def main() -> None:
+    st.set_page_config(page_title="Generadores 1–28", page_icon="🎲", layout="centered")
+    st.title("🎲 Generadores 1–28")
+    st.write("Conjunto `1–28` (30 casillas, todos los números presentes, 1 unidad repetida y 1 veintena repetida).")
 
-    root = tk.Tk()
-    root.title("Generadores 1–28")
-    root.geometry("460x760")
+    if "g1" not in st.session_state:
+        st.session_state.g1 = generar_combinaciones_g1()
+    if "g2" not in st.session_state:
+        st.session_state.g2 = generar_combinaciones_g2()
 
-    style = ttk.Style()
-    try:
-        style.theme_use("clam")
-    except tk.TclError:
-        pass
+    if st.button("🔄 Regenerar Generador 1", key="btn_g1", use_container_width=True):
+        st.session_state.g1 = generar_combinaciones_g1()
 
-    main_frame = ttk.Frame(root, padding=12)
-    main_frame.pack(fill=tk.BOTH, expand=True)
-
-    # --- SECCIÓN GENERADOR 1 ---
-    lbl_g1 = ttk.Label(
-        main_frame,
-        text="Generador 1 (2 U · 2 D · 2 V)",
-        font=("Sans", 12, "bold"),
+    mostrar_bloque(
+        "Generador 1",
+        "2 combinaciones de unidades (1–9), 2 de decenas (10–19) y 2 de veintenas (20–28).",
+        st.session_state.g1,
     )
-    lbl_g1.pack(anchor="w", pady=(0, 4))
 
-    txt_g1 = tk.Text(main_frame, height=11, font=("Courier", 10), wrap=tk.WORD)
-    txt_g1.pack(fill=tk.X, pady=(0, 6))
+    st.divider()
 
-    def refrescar_g1() -> None:
-        combos = generar_combinaciones_g1()
-        txt_g1.delete("1.0", tk.END)
-        txt_g1.insert(tk.END, formatear_bloque("GENERADOR 1", combos))
+    if st.button("🔄 Regenerar Generador 2", key="btn_g2", use_container_width=True):
+        st.session_state.g2 = generar_combinaciones_g2()
 
-    btn_g1 = ttk.Button(main_frame, text="Regenerar Generador 1", command=refrescar_g1)
-    btn_g1.pack(fill=tk.X, pady=(0, 14))
-
-    ttk.Separator(main_frame, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=(0, 12))
-
-    # --- SECCIÓN GENERADOR 2 ---
-    lbl_g2 = ttk.Label(
-        main_frame,
-        text="Generador 2 (Distribución mixta exacta)",
-        font=("Sans", 12, "bold"),
+    mostrar_bloque(
+        "Generador 2",
+        "Distribución exacta: 2U+3D, 3U+2D, 2D+3V, 3D+2V, 2V+3U y 3V+2U.",
+        st.session_state.g2,
     )
-    lbl_g2.pack(anchor="w", pady=(0, 4))
-
-    txt_g2 = tk.Text(main_frame, height=11, font=("Courier", 10), wrap=tk.WORD)
-    txt_g2.pack(fill=tk.X, pady=(0, 6))
-
-    def refrescar_g2() -> None:
-        combos = generar_combinaciones_g2()
-        txt_g2.delete("1.0", tk.END)
-        txt_g2.insert(tk.END, formatear_bloque("GENERADOR 2", combos))
-
-    btn_g2 = ttk.Button(main_frame, text="Regenerar Generador 2", command=refrescar_g2)
-    btn_g2.pack(fill=tk.X, pady=(0, 6))
-
-    refrescar_g1()
-    refrescar_g2()
-    root.mainloop()
-
-
-def iniciar_consola() -> None:
-    g1 = generar_combinaciones_g1()
-    g2 = generar_combinaciones_g2()
-    print(formatear_bloque("GENERADOR 1", g1))
-    print()
-    print(formatear_bloque("GENERADOR 2", g2))
-
-    while True:
-        print("\nOpciones: [1] Regenerar Generador 1 | [2] Regenerar Generador 2 | [S] Salir")
-        op = input("Elige una opción: ").strip().lower()
-        if op == "1":
-            print("\n" + formatear_bloque("GENERADOR 1", generar_combinaciones_g1()))
-        elif op == "2":
-            print("\n" + formatear_bloque("GENERADOR 2", generar_combinaciones_g2()))
-        elif op in ("s", "salir", "q"):
-            break
 
 
 if __name__ == "__main__":
-    try:
-        iniciar_gui()
-    except Exception as exc:
-        print(f"Modo consola activado ({exc}).", file=sys.stderr)
-        iniciar_consola()
+    main()
