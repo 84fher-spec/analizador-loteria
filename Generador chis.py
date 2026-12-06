@@ -191,12 +191,15 @@ def mostrar_bloque(titulo: str, combos: list[list[int]]) -> None:
     st.subheader(titulo)
     for idx, c in enumerate(combos, start=1):
         nums_txt = "  -  ".join(f"**{n:02d}**" for n in c)
-        st.markdown(f"**Comb {idx}:** {nums_txt}")
+        st.markdown(
+            f'<span style="color: #808080; font-weight: 600;">Comb {idx}:</span> {nums_txt}',
+            unsafe_allow_html=True,
+        )
 
 
 def main() -> None:
-    st.set_page_config(page_title="Generadores", layout="centered")
-    st.title("Generadores")
+    st.set_page_config(page_title="🎲 Generadores", layout="centered")
+    st.title("🎲 Generadores")
 
     if "g1" not in st.session_state:
         st.session_state.g1 = generar_combinaciones_g1()
