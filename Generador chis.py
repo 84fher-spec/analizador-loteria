@@ -152,12 +152,12 @@ def generar_combinaciones_g2() -> list[list[int]]:
     - Comb 2: 3 unidades, 2 decenas
     - Comb 3: 2 decenas, 3 veintenas
     - Comb 4: 3 decenas, 2 veintenas
-    - Comb 5: 3 unidades, 2 veintenas
-    - Comb 6: 2 unidades, 3 veintenas
+    - Comb 5: 2 unidades, 3 veintenas
+    - Comb 6: 3 unidades, 2 veintenas
     """
-    u_slots = [(0, 2), (1, 3), (4, 3), (5, 2)]
+    u_slots = [(0, 2), (1, 3), (4, 2), (5, 3)]
     d_slots = [(0, 3), (1, 2), (2, 2), (3, 3)]
-    v_slots = [(2, 3), (3, 2), (4, 2), (5, 3)]
+    v_slots = [(2, 3), (3, 2), (4, 3), (5, 2)]
 
     mejor_resultado: list[list[int]] | None = None
     mejor_consec = 999
