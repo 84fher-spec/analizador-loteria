@@ -191,7 +191,7 @@ if archivo is not None:
             contenido += (
                 "<div style='"
                 "text-align:center;"
-                "font-size:clamp(9px,2.5vw,12px);"
+                "font-size:clamp(10px,3vw,13px);"
                 "font-weight:bold;"
                 "margin-bottom:7px;"
                 "white-space:nowrap;"
@@ -214,7 +214,7 @@ if archivo is not None:
                         "gap:1px;"
                         "padding:1px 0;"
                         "margin:0;"
-                        "font-size:clamp(9px,2.5vw,12px);"
+                        "font-size:clamp(10px,3.2vw,14px);"
                         "line-height:1.2;"
                         "white-space:nowrap;"
                         "'>"
@@ -230,7 +230,7 @@ if archivo is not None:
             else:
 
                 contenido += (
-                    "<div style='font-size:10px;'>"
+                    "<div style='font-size:11px;'>"
                     "Sin datos"
                     "</div>"
                 )
