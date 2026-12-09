@@ -179,57 +179,65 @@ if archivo is not None:
             "3 meses"
         ]
 
-        # Dos columnas por fila
-        for i in range(0, len(periodos), 2):
+        # =========================================
+        # CUATRO COLUMNAS EN UNA SOLA FILA
+        # =========================================
 
-            columnas = st.columns(2)
+        columnas = st.columns(4, gap="small")
 
-            for j in range(2):
+        for i, periodo in enumerate(periodos):
 
-                indice = i + j
+            with columnas[i]:
 
-                if indice >= len(periodos):
-                    continue
+                st.markdown(
+                    f"""
+                    <div style="
+                        text-align:center;
+                        font-size:12px;
+                        font-weight:bold;
+                        margin-bottom:5px;
+                        white-space:nowrap;
+                    ">
+                        {periodo}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
 
-                periodo = periodos[indice]
+                if periodo in resultados:
 
-                with columnas[j]:
+                    serie = resultados[periodo]
 
-                    st.markdown(
-                        f"#### 📅 {periodo}"
-                    )
+                    for numero, frecuencia in serie.items():
 
-                    if periodo in resultados:
-
-                        serie = resultados[periodo]
-
-                        for numero, frecuencia in serie.items():
-
-                            st.markdown(
-                                f"""
-                                <div style="
-                                    display:flex;
-                                    justify-content:space-between;
-                                    align-items:center;
-                                    border-bottom:1px solid rgba(128,128,128,0.2);
-                                    padding:5px 8px;
-                                    font-size:17px;
+                        st.markdown(
+                            f"""
+                            <div style="
+                                display:flex;
+                                justify-content:space-between;
+                                align-items:center;
+                                padding:1px 1px;
+                                margin:0;
+                                font-size:12px;
+                                line-height:1.15;
+                                white-space:nowrap;
+                            ">
+                                <span style="
+                                    font-weight:600;
                                 ">
-                                    <span style="font-weight:600;">
-                                        {int(numero)}
-                                    </span>
-                                    <span style="color:#888;">
-                                        ({int(frecuencia)})
-                                    </span>
-                                </div>
-                                """,
-                                unsafe_allow_html=True
-                            )
+                                    {int(numero)}
+                                </span>
 
-                    else:
-
-                        st.warning(
-                            f"No hay datos para {periodo}."
+                                <span style="
+                                    color:#888;
+                                ">
+                                    ({int(frecuencia)})
+                                </span>
+                            </div>
+                            """,
+                            unsafe_allow_html=True
                         )
 
-            st.markdown("")
+                else:
+
+                    st.caption("Sin datos")
