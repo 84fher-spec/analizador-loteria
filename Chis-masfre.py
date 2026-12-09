@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import io
@@ -180,45 +179,88 @@ if archivo is not None:
         ]
 
         # =========================================
-        # CUATRO COLUMNAS EN UNA SOLA FILA
+        # CUADRÍCULA HTML DE CUATRO COLUMNAS FIJAS
         # =========================================
 
-        columnas = st.columns(4, gap="small")
+        bloques = []
 
-        for i, periodo in enumerate(periodos):
+        for periodo in periodos:
 
-            with columnas[i]:
+            contenido = ""
 
-                st.markdown(
-                    f"<div style='text-align:center;"
-                    f"font-size:12px;font-weight:bold;"
-                    f"margin-bottom:5px;white-space:nowrap;'>"
-                    f"{periodo}</div>",
-                    unsafe_allow_html=True
+            contenido += (
+                "<div style='"
+                "text-align:center;"
+                "font-size:clamp(9px,2.5vw,12px);"
+                "font-weight:bold;"
+                "margin-bottom:7px;"
+                "white-space:nowrap;"
+                "'>"
+                + periodo +
+                "</div>"
+            )
+
+            if periodo in resultados:
+
+                serie = resultados[periodo]
+
+                for numero, frecuencia in serie.items():
+
+                    contenido += (
+                        "<div style='"
+                        "display:flex;"
+                        "justify-content:space-between;"
+                        "align-items:center;"
+                        "gap:1px;"
+                        "padding:1px 0;"
+                        "margin:0;"
+                        "font-size:clamp(9px,2.5vw,12px);"
+                        "line-height:1.2;"
+                        "white-space:nowrap;"
+                        "'>"
+                        "<span style='font-weight:600;'>"
+                        + str(int(numero)) +
+                        "</span>"
+                        "<span style='color:#888;'>"
+                        "(" + str(int(frecuencia)) + ")"
+                        "</span>"
+                        "</div>"
+                    )
+
+            else:
+
+                contenido += (
+                    "<div style='font-size:10px;'>"
+                    "Sin datos"
+                    "</div>"
                 )
 
-                if periodo in resultados:
+            bloques.append(
+                "<div style='"
+                "min-width:0;"
+                "overflow:hidden;"
+                "padding:0 2px;"
+                "'>"
+                + contenido +
+                "</div>"
+            )
 
-                    serie = resultados[periodo]
+        html_resultados = (
+            "<div style='"
+            "display:grid;"
+            "grid-template-columns:repeat(4,minmax(0,1fr));"
+            "gap:5px;"
+            "width:100%;"
+            "max-width:100%;"
+            "box-sizing:border-box;"
+            "align-items:start;"
+            "'>"
+            + "".join(bloques) +
+            "</div>"
+        )
 
-                    for numero, frecuencia in serie.items():
-
-                        st.markdown(
-                            f"<div style='display:flex;"
-                            f"justify-content:space-between;"
-                            f"padding:0px;"
-                            f"margin:0px;"
-                            f"font-size:11px;"
-                            f"line-height:1.1;"
-                            f"white-space:nowrap;'>"
-                            f"<b>{int(numero)}</b>"
-                            f"<span style='color:#888;'>"
-                            f"({int(frecuencia)})</span>"
-                            f"</div>",
-                            unsafe_allow_html=True
-                        )
-
-                else:
-
-                    st.caption("Sin datos")
-                    
+        st.markdown(
+            html_resultados,
+            unsafe_allow_html=True
+        )
+        
