@@ -179,6 +179,64 @@ if archivo is not None:
         ]
 
         # =========================================
+        # OBTENER LOS DOS NIVELES MÁS FRECUENTES
+        # =========================================
+
+        mas_frecuentes = {}
+
+        for periodo in periodos:
+
+            if periodo not in resultados:
+                mas_frecuentes[periodo] = set()
+                continue
+
+            serie = resultados[periodo]
+
+            frecuencias_positivas = sorted(
+                set(int(f) for f in serie.values if f > 0),
+                reverse=True
+            )
+
+            dos_niveles = frecuencias_positivas[:2]
+
+            candidatos = {
+                int(numero)
+                for numero, frecuencia in serie.items()
+                if int(frecuencia) in dos_niveles
+                and int(frecuencia) > 0
+            }
+
+            mas_frecuentes[periodo] = candidatos
+
+        # =========================================
+        # ELIMINAR REPETIDOS DE DERECHA A IZQUIERDA
+        # PRIORIDAD: 3 MESES, 2 MESES, 1 MES, 15 DÍAS
+        # =========================================
+
+        prioridad = [
+            "3 meses",
+            "2 meses",
+            "1 mes",
+            "15 días"
+        ]
+
+        numeros_ya_utilizados = set()
+
+        mas_frecuentes_finales = {}
+
+        for periodo in prioridad:
+
+            candidatos = mas_frecuentes[periodo]
+
+            exclusivos = (
+                candidatos - numeros_ya_utilizados
+            )
+
+            mas_frecuentes_finales[periodo] = exclusivos
+
+            numeros_ya_utilizados.update(exclusivos)
+
+        # =========================================
         # CUADRÍCULA HTML DE CUATRO COLUMNAS FIJAS
         # =========================================
 
@@ -187,6 +245,8 @@ if archivo is not None:
         for periodo in periodos:
 
             contenido = ""
+
+            # ENCABEZADO DEL PERIODO
 
             contenido += (
                 "<div style='"
@@ -199,6 +259,8 @@ if archivo is not None:
                 + periodo +
                 "</div>"
             )
+
+            # FRECUENCIAS COMPLETAS
 
             if periodo in resultados:
 
@@ -235,6 +297,64 @@ if archivo is not None:
                     "</div>"
                 )
 
+            # =====================================
+            # SECCIÓN MÁS FRECUENTES
+            # =====================================
+
+            contenido += (
+                "<div style='"
+                "border-top:1px solid #999;"
+                "margin-top:8px;"
+                "padding-top:6px;"
+                "text-align:center;"
+                "font-size:clamp(9px,2.5vw,12px);"
+                "font-weight:bold;"
+                "white-space:normal;"
+                "'>"
+                "Más frecuentes"
+                "</div>"
+            )
+
+            numeros_finales = sorted(
+                mas_frecuentes_finales[periodo],
+                key=lambda n: (
+                    -int(resultados[periodo][n]),
+                    n
+                )
+            ) if periodo in resultados else []
+
+            # MOSTRAR NÚMEROS EXCLUSIVOS
+
+            if numeros_finales:
+
+                for numero in numeros_finales:
+
+                    contenido += (
+                        "<div style='"
+                        "text-align:center;"
+                        "font-size:clamp(11px,3.2vw,14px);"
+                        "font-weight:700;"
+                        "line-height:1.35;"
+                        "padding:1px 0;"
+                        "white-space:nowrap;"
+                        "'>"
+                        + str(numero) +
+                        "</div>"
+                    )
+
+            else:
+
+                contenido += (
+                    "<div style='"
+                    "text-align:center;"
+                    "font-size:10px;"
+                    "color:#888;"
+                    "padding:3px 0;"
+                    "'>"
+                    "Ninguno"
+                    "</div>"
+                )
+
             bloques.append(
                 "<div style='"
                 "min-width:0;"
@@ -244,6 +364,10 @@ if archivo is not None:
                 + contenido +
                 "</div>"
             )
+
+        # =========================================
+        # MOSTRAR LAS CUATRO COLUMNAS
+        # =========================================
 
         html_resultados = (
             "<div style='"
