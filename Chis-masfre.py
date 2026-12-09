@@ -190,17 +190,10 @@ if archivo is not None:
             with columnas[i]:
 
                 st.markdown(
-                    f"""
-                    <div style="
-                        text-align:center;
-                        font-size:12px;
-                        font-weight:bold;
-                        margin-bottom:5px;
-                        white-space:nowrap;
-                    ">
-                        {periodo}
-                    </div>
-                    """,
+                    f"<div style='text-align:center;"
+                    f"font-size:12px;font-weight:bold;"
+                    f"margin-bottom:5px;white-space:nowrap;'>"
+                    f"{periodo}</div>",
                     unsafe_allow_html=True
                 )
 
@@ -211,33 +204,21 @@ if archivo is not None:
                     for numero, frecuencia in serie.items():
 
                         st.markdown(
-                            f"""
-                            <div style="
-                                display:flex;
-                                justify-content:space-between;
-                                align-items:center;
-                                padding:1px 1px;
-                                margin:0;
-                                font-size:12px;
-                                line-height:1.15;
-                                white-space:nowrap;
-                            ">
-                                <span style="
-                                    font-weight:600;
-                                ">
-                                    {int(numero)}
-                                </span>
-
-                                <span style="
-                                    color:#888;
-                                ">
-                                    ({int(frecuencia)})
-                                </span>
-                            </div>
-                            """,
+                            f"<div style='display:flex;"
+                            f"justify-content:space-between;"
+                            f"padding:0px;"
+                            f"margin:0px;"
+                            f"font-size:11px;"
+                            f"line-height:1.1;"
+                            f"white-space:nowrap;'>"
+                            f"<b>{int(numero)}</b>"
+                            f"<span style='color:#888;'>"
+                            f"({int(frecuencia)})</span>"
+                            f"</div>",
                             unsafe_allow_html=True
                         )
 
                 else:
 
                     st.caption("Sin datos")
+                    
