@@ -386,7 +386,7 @@ if archivo is not None:
         )
 
         # =========================================
-        # 7 NÚMEROS MÁS FRECUENTES
+        # 10 NÚMEROS MÁS FRECUENTES
         # EN LOS CUATRO PERIODOS COMPLETOS
         # =========================================
 
@@ -403,7 +403,7 @@ if archivo is not None:
                 margin:4px 0 3px 0;
                 line-height:1.25;
             ">
-                🏆 7 números más frecuentes en los 4 periodos
+                🏆 10 números más frecuentes en los 4 periodos
             </div>
             """,
             unsafe_allow_html=True
@@ -443,13 +443,13 @@ if archivo is not None:
                 )
             )
 
-            siete_numeros = candidatos_comunes[:7]
+            diez_numeros = candidatos_comunes[:10]
 
-            if siete_numeros:
+            if diez_numeros:
 
                 numeros_texto = ", ".join(
                     str(item[0])
-                    for item in siete_numeros
+                    for item in diez_numeros
                 )
 
                 st.markdown(
@@ -472,7 +472,7 @@ if archivo is not None:
                     ">
                         Se encontraron {len(candidatos_comunes)}
                         números presentes en los cuatro periodos.
-                        Se muestran los 7 mejor posicionados.
+                        Se muestran los 10 mejor posicionados.
                     </div>
                     """,
                     unsafe_allow_html=True
