@@ -14,6 +14,15 @@ st.set_page_config(
 
 st.title("📊 Analizador de Frecuencias por Sorteo")
 
+# Reducir espacios verticales generales
+st.markdown("""
+<style>
+div[data-testid="stVerticalBlock"] {
+    gap: 0.5rem;
+}
+</style>
+""", unsafe_allow_html=True)
+
 
 # =========================================
 # CARGA CSV
@@ -252,7 +261,7 @@ if archivo is not None:
                 "text-align:center;"
                 "font-size:clamp(10px,3vw,13px);"
                 "font-weight:bold;"
-                "margin-bottom:7px;"
+                "margin-bottom:4px;"
                 "white-space:nowrap;"
                 "'>"
                 + periodo +
@@ -273,10 +282,10 @@ if archivo is not None:
                         "justify-content:space-between;"
                         "align-items:center;"
                         "gap:1px;"
-                        "padding:1px 0;"
+                        "padding:0;"
                         "margin:0;"
                         "font-size:clamp(10px,3.2vw,14px);"
-                        "line-height:1.2;"
+                        "line-height:1.1;"
                         "white-space:nowrap;"
                         "'>"
                         "<span style='font-weight:600;'>"
@@ -303,8 +312,8 @@ if archivo is not None:
             contenido += (
                 "<div style='"
                 "border-top:1px solid #999;"
-                "margin-top:8px;"
-                "padding-top:6px;"
+                "margin-top:5px;"
+                "padding-top:4px;"
                 "text-align:center;"
                 "font-size:clamp(9px,2.5vw,12px);"
                 "font-weight:bold;"
@@ -331,8 +340,8 @@ if archivo is not None:
                         "text-align:center;"
                         "font-size:clamp(11px,3.2vw,14px);"
                         "font-weight:700;"
-                        "line-height:1.35;"
-                        "padding:1px 0;"
+                        "line-height:1.2;"
+                        "padding:0;"
                         "white-space:nowrap;"
                         "'>"
                         + str(numero) +
@@ -346,7 +355,7 @@ if archivo is not None:
                     "text-align:center;"
                     "font-size:10px;"
                     "color:#888;"
-                    "padding:3px 0;"
+                    "padding:2px 0;"
                     "'>"
                     "Ninguno"
                     "</div>"
@@ -390,10 +399,27 @@ if archivo is not None:
         # EN LOS CUATRO PERIODOS COMPLETOS
         # =========================================
 
-        st.markdown("---")
+        st.markdown(
+            "<div style='"
+            "border-top:1px solid #ddd;"
+            "margin:7px 0 4px 0;"
+            "'></div>",
+            unsafe_allow_html=True
+        )
 
-        st.subheader(
-            "🏆 7 números más frecuentes en los 4 periodos"
+        st.markdown(
+            """
+            <div style="
+                font-size:19px;
+                font-weight:600;
+                line-height:1.2;
+                margin:0;
+                padding:0;
+            ">
+                🏆 7 números más frecuentes en los 4 periodos
+            </div>
+            """,
+            unsafe_allow_html=True
         )
 
         if all(periodo in resultados for periodo in periodos):
@@ -445,8 +471,9 @@ if archivo is not None:
                         text-align:center;
                         font-size:16px;
                         font-weight:700;
-                        line-height:1.8;
-                        padding:5px;
+                        line-height:1.5;
+                        padding:2px;
+                        margin:0;
                     ">
                         {numeros_texto}
                     </div>
@@ -478,9 +505,28 @@ if archivo is not None:
         # ÚLTIMA SECCIÓN: ÚLTIMOS SORTEOS
         # =========================================
 
-        st.markdown("---")
+        st.markdown(
+            "<div style='"
+            "border-top:1px solid #ddd;"
+            "margin:7px 0 4px 0;"
+            "'></div>",
+            unsafe_allow_html=True
+        )
 
-        st.subheader("🎯 Últimos sorteos")
+        st.markdown(
+            """
+            <div style="
+                font-size:19px;
+                font-weight:600;
+                line-height:1.2;
+                margin:0;
+                padding:0;
+            ">
+                🎯 Últimos sorteos
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
         if "df_calculo" in st.session_state:
 
@@ -502,6 +548,9 @@ if archivo is not None:
                     text-align:center;
                     font-size:16px;
                     font-weight:600;
+                    margin:0;
+                    padding:0;
+                    line-height:1.2;
                 ">
                     Última combinación ganadora
                 </div>
@@ -532,8 +581,9 @@ if archivo is not None:
                         font-size:16px;
                         font-weight:700;
                         color:red;
-                        padding:5px;
-                        line-height:1.8;
+                        padding:2px;
+                        margin:0;
+                        line-height:1.3;
                     ">
                         {", ".join(map(str, numeros_ultimo))}
                     </div>
@@ -550,7 +600,13 @@ if archivo is not None:
             # TRES SORTEOS
             # =====================================
 
-            st.markdown("---")
+            st.markdown(
+                "<div style='"
+                "border-top:1px solid #ddd;"
+                "margin:5px 0 4px 0;"
+                "'></div>",
+                unsafe_allow_html=True
+            )
 
             st.markdown(
                 """
@@ -558,6 +614,9 @@ if archivo is not None:
                     text-align:center;
                     font-size:16px;
                     font-weight:600;
+                    margin:0;
+                    padding:0;
+                    line-height:1.2;
                 ">
                     Números que salieron 2 o más veces
                     en los últimos 3 sorteos
@@ -599,8 +658,9 @@ if archivo is not None:
                         font-size:16px;
                         font-weight:700;
                         color:red;
-                        padding:5px;
-                        line-height:1.8;
+                        padding:2px;
+                        margin:0;
+                        line-height:1.3;
                     ">
                         {", ".join(map(str, repetidos_tres))}
                     </div>
@@ -621,3 +681,4 @@ if archivo is not None:
                 "Calcula las frecuencias para mostrar "
                 "los últimos sorteos."
             )
+k
