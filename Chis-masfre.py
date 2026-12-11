@@ -497,9 +497,15 @@ if archivo is not None:
             # =====================================
 
             st.markdown(
-                "<div style='font-size:15px;font-weight:600;'>"
-                "Última combinación ganadora"
-                "</div>",
+                """
+                <div style="
+                    text-align:center;
+                    font-size:16px;
+                    font-weight:600;
+                ">
+                    Última combinación ganadora
+                </div>
+                """,
                 unsafe_allow_html=True
             )
 
@@ -547,10 +553,16 @@ if archivo is not None:
             st.markdown("---")
 
             st.markdown(
-                "<div style='font-size:15px;font-weight:600;'>"
-                "Números que salieron 2 o más veces "
-                "en los últimos 3 sorteos"
-                "</div>",
+                """
+                <div style="
+                    text-align:center;
+                    font-size:16px;
+                    font-weight:600;
+                ">
+                    Números que salieron 2 o más veces
+                    en los últimos 3 sorteos
+                </div>
+                """,
                 unsafe_allow_html=True
             )
 
