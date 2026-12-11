@@ -210,7 +210,6 @@ if archivo is not None:
 
         # =========================================
         # ELIMINAR REPETIDOS DE DERECHA A IZQUIERDA
-        # PRIORIDAD: 3 MESES, 2 MESES, 1 MES, 15 DÍAS
         # =========================================
 
         prioridad = [
@@ -237,7 +236,7 @@ if archivo is not None:
             numeros_ya_utilizados.update(exclusivos)
 
         # =========================================
-        # CUADRÍCULA HTML DE CUATRO COLUMNAS FIJAS
+        # CUADRÍCULA HTML DE CUATRO COLUMNAS
         # =========================================
 
         bloques = []
@@ -246,7 +245,7 @@ if archivo is not None:
 
             contenido = ""
 
-            # ENCABEZADO DEL PERIODO
+            # ENCABEZADO
 
             contenido += (
                 "<div style='"
@@ -298,7 +297,7 @@ if archivo is not None:
                 )
 
             # =====================================
-            # SECCIÓN MÁS FRECUENTES
+            # MÁS FRECUENTES
             # =====================================
 
             contenido += (
@@ -322,8 +321,6 @@ if archivo is not None:
                     n
                 )
             ) if periodo in resultados else []
-
-            # MOSTRAR NÚMEROS EXCLUSIVOS
 
             if numeros_finales:
 
@@ -366,7 +363,7 @@ if archivo is not None:
             )
 
         # =========================================
-        # MOSTRAR LAS CUATRO COLUMNAS
+        # MOSTRAR CUATRO COLUMNAS
         # =========================================
 
         html_resultados = (
@@ -387,4 +384,101 @@ if archivo is not None:
             html_resultados,
             unsafe_allow_html=True
         )
-        
+
+        # =========================================
+        # NUEVA SECCIÓN: 7 NÚMEROS MÁS FRECUENTES
+        # EN LOS CUATRO PERIODOS COMPLETOS
+        # =========================================
+
+        st.markdown("---")
+
+        st.subheader(
+            "🏆 7 números más frecuentes en los 4 periodos"
+        )
+
+        # Esta búsqueda es independiente de la sección
+        # anterior y utiliza los 28 números de cada periodo.
+
+        if all(periodo in resultados for periodo in periodos):
+
+            candidatos_comunes = []
+
+            for numero in range(1, 29):
+
+                frecuencias_numero = [
+                    int(resultados[periodo].get(numero, 0))
+                    for periodo in periodos
+                ]
+
+                # Debe haber aparecido en los cuatro periodos.
+
+                if all(frecuencia > 0 for frecuencia in frecuencias_numero):
+
+                    suma_frecuencias = sum(
+                        frecuencias_numero
+                    )
+
+                    candidatos_comunes.append((
+                        numero,
+                        suma_frecuencias,
+                        frecuencias_numero
+                    ))
+
+            # Ordenar por suma de frecuencias.
+            # En caso de empate, se prioriza el número
+            # con mayor frecuencia en 15 días.
+
+            candidatos_comunes.sort(
+                key=lambda x: (
+                    -x[1],
+                    -x[2][0],
+                    -x[2][1],
+                    -x[2][2],
+                    -x[2][3],
+                    x[0]
+                )
+            )
+
+            siete_numeros = candidatos_comunes[:7]
+
+            if siete_numeros:
+
+                numeros_texto = ", ".join(
+                    str(item[0])
+                    for item in siete_numeros
+                )
+
+                st.markdown(
+                    f"""
+                    <div style="
+                        text-align:center;
+                        font-size:22px;
+                        font-weight:700;
+                        line-height:1.8;
+                        padding:5px;
+                    ">
+                        {numeros_texto}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+                st.caption(
+                    f"Se encontraron {len(candidatos_comunes)} "
+                    f"números presentes en los cuatro periodos. "
+                    f"Se muestran los 7 mejor posicionados."
+                )
+
+            else:
+
+                st.info(
+                    "No hay números que hayan aparecido "
+                    "en los cuatro periodos."
+                )
+
+        else:
+
+            st.warning(
+                "No están disponibles los cuatro periodos "
+                "para realizar esta selección."
+            )
