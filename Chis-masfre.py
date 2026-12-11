@@ -97,8 +97,6 @@ if archivo is not None:
                 ignore_index=True
             )
 
-        # Guardar los datos utilizados en el cálculo
-
         st.session_state["df_calculo"] = df_calculo.copy()
 
         fecha_base = df_calculo["fecha"].max()
@@ -249,8 +247,6 @@ if archivo is not None:
 
             contenido = ""
 
-            # ENCABEZADO
-
             contenido += (
                 "<div style='"
                 "text-align:center;"
@@ -400,8 +396,6 @@ if archivo is not None:
             "🏆 7 números más frecuentes en los 4 periodos"
         )
 
-        # Búsqueda independiente utilizando los 28 números.
-
         if all(periodo in resultados for periodo in periodos):
 
             candidatos_comunes = []
@@ -425,10 +419,6 @@ if archivo is not None:
                         frecuencias_numero
                     ))
 
-            # =====================================
-            # ORDENAR DE MAYOR A MENOR FRECUENCIA
-            # =====================================
-
             candidatos_comunes.sort(
                 key=lambda x: (
                     -x[1],
@@ -442,20 +432,6 @@ if archivo is not None:
 
             siete_numeros = candidatos_comunes[:7]
 
-            # Asegurar orden descendente de frecuencia
-            # en la presentación final.
-
-            siete_numeros.sort(
-                key=lambda x: (
-                    -x[1],
-                    -x[2][0],
-                    -x[2][1],
-                    -x[2][2],
-                    -x[2][3],
-                    x[0]
-                )
-            )
-
             if siete_numeros:
 
                 numeros_texto = ", ".join(
@@ -467,7 +443,7 @@ if archivo is not None:
                     f"""
                     <div style="
                         text-align:center;
-                        font-size:22px;
+                        font-size:16px;
                         font-weight:700;
                         line-height:1.8;
                         padding:5px;
@@ -510,8 +486,6 @@ if archivo is not None:
 
             df_sorteos = st.session_state["df_calculo"].copy()
 
-            # Ordenar sorteos del más reciente al más antiguo.
-
             df_sorteos = df_sorteos.sort_values(
                 "fecha",
                 ascending=False,
@@ -522,7 +496,12 @@ if archivo is not None:
             # ÚLTIMA COMBINACIÓN GANADORA
             # =====================================
 
-            st.markdown("**Última combinación ganadora**")
+            st.markdown(
+                "<div style='font-size:15px;font-weight:600;'>"
+                "Última combinación ganadora"
+                "</div>",
+                unsafe_allow_html=True
+            )
 
             ultimo_sorteo = df_sorteos.head(1)
 
@@ -544,8 +523,9 @@ if archivo is not None:
                     f"""
                     <div style="
                         text-align:center;
-                        font-size:22px;
+                        font-size:16px;
                         font-weight:700;
+                        color:red;
                         padding:5px;
                         line-height:1.8;
                     ">
@@ -567,8 +547,11 @@ if archivo is not None:
             st.markdown("---")
 
             st.markdown(
-                "**Números que salieron 2 o más veces "
-                "en los últimos 3 sorteos**"
+                "<div style='font-size:15px;font-weight:600;'>"
+                "Números que salieron 2 o más veces "
+                "en los últimos 3 sorteos"
+                "</div>",
+                unsafe_allow_html=True
             )
 
             ultimos_tres = df_sorteos.head(3)
@@ -601,8 +584,9 @@ if archivo is not None:
                     f"""
                     <div style="
                         text-align:center;
-                        font-size:22px;
+                        font-size:16px;
                         font-weight:700;
+                        color:red;
                         padding:5px;
                         line-height:1.8;
                     ">
