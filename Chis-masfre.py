@@ -97,6 +97,10 @@ if archivo is not None:
                 ignore_index=True
             )
 
+        # Guardar los datos utilizados en el cálculo
+
+        st.session_state["df_calculo"] = df_calculo.copy()
+
         fecha_base = df_calculo["fecha"].max()
 
         # =========================================
@@ -386,7 +390,7 @@ if archivo is not None:
         )
 
         # =========================================
-        # NUEVA SECCIÓN: 7 NÚMEROS MÁS FRECUENTES
+        # 7 NÚMEROS MÁS FRECUENTES
         # EN LOS CUATRO PERIODOS COMPLETOS
         # =========================================
 
@@ -396,8 +400,7 @@ if archivo is not None:
             "🏆 7 números más frecuentes en los 4 periodos"
         )
 
-        # Esta búsqueda es independiente de la sección
-        # anterior y utiliza los 28 números de cada periodo.
+        # Búsqueda independiente utilizando los 28 números.
 
         if all(periodo in resultados for periodo in periodos):
 
@@ -409,8 +412,6 @@ if archivo is not None:
                     int(resultados[periodo].get(numero, 0))
                     for periodo in periodos
                 ]
-
-                # Debe haber aparecido en los cuatro periodos.
 
                 if all(frecuencia > 0 for frecuencia in frecuencias_numero):
 
@@ -424,9 +425,9 @@ if archivo is not None:
                         frecuencias_numero
                     ))
 
-            # Ordenar por suma de frecuencias.
-            # En caso de empate, se prioriza el número
-            # con mayor frecuencia en 15 días.
+            # =====================================
+            # ORDENAR DE MAYOR A MENOR FRECUENCIA
+            # =====================================
 
             candidatos_comunes.sort(
                 key=lambda x: (
@@ -440,6 +441,20 @@ if archivo is not None:
             )
 
             siete_numeros = candidatos_comunes[:7]
+
+            # Asegurar orden descendente de frecuencia
+            # en la presentación final.
+
+            siete_numeros.sort(
+                key=lambda x: (
+                    -x[1],
+                    -x[2][0],
+                    -x[2][1],
+                    -x[2][2],
+                    -x[2][3],
+                    x[0]
+                )
+            )
 
             if siete_numeros:
 
@@ -481,4 +496,132 @@ if archivo is not None:
             st.warning(
                 "No están disponibles los cuatro periodos "
                 "para realizar esta selección."
+            )
+
+        # =========================================
+        # ÚLTIMA SECCIÓN: ÚLTIMOS SORTEOS
+        # =========================================
+
+        st.markdown("---")
+
+        st.subheader("🎯 Últimos sorteos")
+
+        if "df_calculo" in st.session_state:
+
+            df_sorteos = st.session_state["df_calculo"].copy()
+
+            # Ordenar sorteos del más reciente al más antiguo.
+
+            df_sorteos = df_sorteos.sort_values(
+                "fecha",
+                ascending=False,
+                kind="stable"
+            )
+
+            # =====================================
+            # ÚLTIMA COMBINACIÓN GANADORA
+            # =====================================
+
+            st.markdown("**Última combinación ganadora**")
+
+            ultimo_sorteo = df_sorteos.head(1)
+
+            numeros_ultimo = (
+                ultimo_sorteo[columnas_numeros]
+                .apply(pd.to_numeric, errors="coerce")
+                .values.flatten()
+            )
+
+            numeros_ultimo = sorted(
+                int(n)
+                for n in numeros_ultimo
+                if pd.notna(n) and 1 <= int(n) <= 28
+            )
+
+            if numeros_ultimo:
+
+                st.markdown(
+                    f"""
+                    <div style="
+                        text-align:center;
+                        font-size:22px;
+                        font-weight:700;
+                        padding:5px;
+                        line-height:1.8;
+                    ">
+                        {", ".join(map(str, numeros_ultimo))}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+            else:
+
+                st.info("No se encontró una combinación válida.")
+
+            # =====================================
+            # NÚMEROS REPETIDOS EN LOS ÚLTIMOS
+            # TRES SORTEOS
+            # =====================================
+
+            st.markdown("---")
+
+            st.markdown(
+                "**Números que salieron 2 o más veces "
+                "en los últimos 3 sorteos**"
+            )
+
+            ultimos_tres = df_sorteos.head(3)
+
+            numeros_tres = (
+                ultimos_tres[columnas_numeros]
+                .apply(pd.to_numeric, errors="coerce")
+                .values.flatten()
+            )
+
+            numeros_tres = pd.Series(
+                numeros_tres
+            ).dropna().astype(int)
+
+            numeros_tres = numeros_tres[
+                numeros_tres.between(1, 28)
+            ]
+
+            conteo_tres = numeros_tres.value_counts()
+
+            repetidos_tres = sorted(
+                int(numero)
+                for numero, frecuencia in conteo_tres.items()
+                if frecuencia >= 2
+            )
+
+            if repetidos_tres:
+
+                st.markdown(
+                    f"""
+                    <div style="
+                        text-align:center;
+                        font-size:22px;
+                        font-weight:700;
+                        padding:5px;
+                        line-height:1.8;
+                    ">
+                        {", ".join(map(str, repetidos_tres))}
+                    </div>
+                    """,
+                    unsafe_allow_html=True
+                )
+
+            else:
+
+                st.info(
+                    "Ningún número salió dos o más veces "
+                    "en los últimos tres sorteos."
+                )
+
+        else:
+
+            st.info(
+                "Calcula las frecuencias para mostrar "
+                "los últimos sorteos."
             )
