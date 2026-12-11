@@ -386,7 +386,8 @@ if archivo is not None:
         )
 
         # =========================================
-        # 7 NÚMEROS MÁS FRECUENTES EN LOS 4 PERIODOS
+        # NUEVA SECCIÓN: 7 NÚMEROS MÁS FRECUENTES
+        # EN LOS CUATRO PERIODOS COMPLETOS
         # =========================================
 
         st.markdown("---")
@@ -394,6 +395,9 @@ if archivo is not None:
         st.subheader(
             "🏆 7 números más frecuentes en los 4 periodos"
         )
+
+        # Esta búsqueda es independiente de la sección
+        # anterior y utiliza los 28 números de cada periodo.
 
         if all(periodo in resultados for periodo in periodos):
 
@@ -406,6 +410,8 @@ if archivo is not None:
                     for periodo in periodos
                 ]
 
+                # Debe haber aparecido en los cuatro periodos.
+
                 if all(frecuencia > 0 for frecuencia in frecuencias_numero):
 
                     suma_frecuencias = sum(
@@ -417,6 +423,10 @@ if archivo is not None:
                         suma_frecuencias,
                         frecuencias_numero
                     ))
+
+            # Ordenar por suma de frecuencias.
+            # En caso de empate, se prioriza el número
+            # con mayor frecuencia en 15 días.
 
             candidatos_comunes.sort(
                 key=lambda x: (
@@ -433,15 +443,9 @@ if archivo is not None:
 
             if siete_numeros:
 
-                # PRESENTAR LOS 7 SELECCIONADOS EN ORDEN ASCENDENTE
-
-                numeros_ordenados = sorted(
-                    item[0] for item in siete_numeros
-                )
-
                 numeros_texto = ", ".join(
-                    str(numero)
-                    for numero in numeros_ordenados
+                    str(item[0])
+                    for item in siete_numeros
                 )
 
                 st.markdown(
