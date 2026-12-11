@@ -390,10 +390,23 @@ if archivo is not None:
         # EN LOS CUATRO PERIODOS COMPLETOS
         # =========================================
 
-        st.markdown("---")
+        st.markdown(
+            "<hr style='margin:10px 0;'>",
+            unsafe_allow_html=True
+        )
 
-        st.subheader(
-            "🏆 7 números más frecuentes en los 4 periodos"
+        st.markdown(
+            """
+            <div style="
+                font-size:17px;
+                font-weight:700;
+                margin:4px 0 3px 0;
+                line-height:1.25;
+            ">
+                🏆 7 números más frecuentes en los 4 periodos
+            </div>
+            """,
+            unsafe_allow_html=True
         )
 
         if all(periodo in resultados for periodo in periodos):
@@ -445,19 +458,24 @@ if archivo is not None:
                         text-align:center;
                         font-size:16px;
                         font-weight:700;
-                        line-height:1.8;
-                        padding:5px;
+                        line-height:1.25;
+                        padding:2px 0;
+                        margin:0;
                     ">
                         {numeros_texto}
                     </div>
+                    <div style="
+                        font-size:12px;
+                        color:#888;
+                        margin-top:2px;
+                        line-height:1.2;
+                    ">
+                        Se encontraron {len(candidatos_comunes)}
+                        números presentes en los cuatro periodos.
+                        Se muestran los 7 mejor posicionados.
+                    </div>
                     """,
                     unsafe_allow_html=True
-                )
-
-                st.caption(
-                    f"Se encontraron {len(candidatos_comunes)} "
-                    f"números presentes en los cuatro periodos. "
-                    f"Se muestran los 7 mejor posicionados."
                 )
 
             else:
@@ -478,9 +496,24 @@ if archivo is not None:
         # ÚLTIMA SECCIÓN: ÚLTIMOS SORTEOS
         # =========================================
 
-        st.markdown("---")
+        st.markdown(
+            "<hr style='margin:10px 0;'>",
+            unsafe_allow_html=True
+        )
 
-        st.subheader("🎯 Últimos sorteos")
+        st.markdown(
+            """
+            <div style="
+                font-size:17px;
+                font-weight:700;
+                margin:4px 0 4px 0;
+                line-height:1.25;
+            ">
+                🎯 Últimos sorteos
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
         if "df_calculo" in st.session_state:
 
@@ -502,6 +535,8 @@ if archivo is not None:
                     text-align:center;
                     font-size:16px;
                     font-weight:600;
+                    margin:2px 0;
+                    line-height:1.25;
                 ">
                     Última combinación ganadora
                 </div>
@@ -532,8 +567,9 @@ if archivo is not None:
                         font-size:16px;
                         font-weight:700;
                         color:red;
-                        padding:5px;
-                        line-height:1.8;
+                        padding:1px 0;
+                        margin:0;
+                        line-height:1.25;
                     ">
                         {", ".join(map(str, numeros_ultimo))}
                     </div>
@@ -550,7 +586,10 @@ if archivo is not None:
             # TRES SORTEOS
             # =====================================
 
-            st.markdown("---")
+            st.markdown(
+                "<hr style='margin:8px 0;'>",
+                unsafe_allow_html=True
+            )
 
             st.markdown(
                 """
@@ -558,6 +597,8 @@ if archivo is not None:
                     text-align:center;
                     font-size:16px;
                     font-weight:600;
+                    margin:2px 0;
+                    line-height:1.25;
                 ">
                     Números que salieron 2 o más veces
                     en los últimos 3 sorteos
@@ -599,8 +640,9 @@ if archivo is not None:
                         font-size:16px;
                         font-weight:700;
                         color:red;
-                        padding:5px;
-                        line-height:1.8;
+                        padding:1px 0;
+                        margin:0;
+                        line-height:1.25;
                     ">
                         {", ".join(map(str, repetidos_tres))}
                     </div>
