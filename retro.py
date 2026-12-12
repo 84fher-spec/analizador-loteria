@@ -106,22 +106,22 @@ if archivo is not None:
             frec_acumulada = frec_acumulada.add(resultados[nombre].reindex(range(1, 40), fill_value=0), fill_value=0)
         top10_4periodos = [int(n) for n in frec_acumulada.sort_values(ascending=False).head(10).index]
 
-        # Último sorteo y últimos 4 sorteos (2 o más apariciones)
-        ultimos_4_df = df_ordenado.tail(4)
+        # Último sorteo y últimos 3 sorteos (2 o más apariciones)
+        ultimos_3_df = df_ordenado.tail(3)
         ultimo_sorteo_df = df_ordenado.tail(1)
 
         nums_ultimo_sorteo = extraer_nums_sorteos(ultimo_sorteo_df, columnas)
-        nums_ultimos_4 = extraer_nums_sorteos(ultimos_4_df, columnas)
+        nums_ultimos_3 = extraer_nums_sorteos(ultimos_3_df, columnas)
 
-        conteo_u4 = pd.Series(nums_ultimos_4, dtype=int).value_counts() if nums_ultimos_4 else pd.Series(dtype=int)
-        repetidos_u4 = sorted([int(num) for num, cnt in conteo_u4.items() if cnt >= 2])
+        conteo_u3 = pd.Series(nums_ultimos_3, dtype=int).value_counts() if nums_ultimos_3 else pd.Series(dtype=int)
+        repetidos_u3 = sorted([int(num) for num, cnt in conteo_u3.items() if cnt >= 2])
 
         st.session_state.analisis = {
             "resultados": resultados,
             "nivel2_por_periodo": nivel2_por_periodo,
             "top10_4periodos": top10_4periodos,
             "nums_ultimo_sorteo": nums_ultimo_sorteo,
-            "repetidos_u4": repetidos_u4,
+            "repetidos_u3": repetidos_u3,
         }
 
 # =========================================
@@ -133,9 +133,9 @@ if "analisis" in st.session_state:
     nivel2_por_periodo = datos["nivel2_por_periodo"]
     top10_4periodos = datos["top10_4periodos"]
     nums_ultimo_sorteo = datos["nums_ultimo_sorteo"]
-    repetidos_u4 = datos["repetidos_u4"]
+    repetidos_u3 = datos["repetidos_u3"]
 
-    destacados_rojos = set(nums_ultimo_sorteo) | set(repetidos_u4)
+    destacados_rojos = set(nums_ultimo_sorteo) | set(repetidos_u3)
 
     st.markdown(
         """
@@ -230,7 +230,7 @@ if "analisis" in st.session_state:
     st.subheader("🏆 10 más frecuentes en los 4 periodos")
     st.markdown(formatear_lista_roja(top10_4periodos, destacados_rojos), unsafe_allow_html=True)
 
-    # Último sorteo y últimos 4 sorteos con 2 o más apariciones en rojo
+    # Último sorteo y últimos 3 sorteos con 2 o más apariciones en rojo
     st.markdown("---")
     st.subheader("🔴 Sorteos recientes")
 
@@ -239,7 +239,7 @@ if "analisis" in st.session_state:
     ) if nums_ultimo_sorteo else "ninguno"
     st.markdown(f"**Último sorteo:** {ultimo_rojo_html}", unsafe_allow_html=True)
 
-    rep4_rojo_html = ", ".join(
-        f"<span style='color:#d92626; font-weight:700;'>{n}</span>" for n in repetidos_u4
-    ) if repetidos_u4 else "ninguno"
-    st.markdown(f"**Últimos 4 sorteos (2 o más apariciones):** {rep4_rojo_html}", unsafe_allow_html=True)
+    rep3_rojo_html = ", ".join(
+        f"<span style='color:#d92626; font-weight:700;'>{n}</span>" for n in repetidos_u3
+    ) if repetidos_u3 else "ninguno"
+    st.markdown(f"**Últimos 3 sorteos (2 o más apariciones):** {rep3_rojo_html}", unsafe_allow_html=True)
