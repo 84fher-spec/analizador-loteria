@@ -1,3 +1,4 @@
+
 import streamlit as st
 import pandas as pd
 import io
@@ -238,6 +239,66 @@ if archivo is not None:
             numeros_ya_utilizados.update(exclusivos)
 
         # =========================================
+        # PREPARAR DATOS DE ÚLTIMOS SORTEOS
+        # =========================================
+
+        numeros_ultimo = []
+        repetidos_tres = []
+        destacados_rojo = set()
+
+        if "df_calculo" in st.session_state:
+
+            df_sorteos = st.session_state["df_calculo"].copy()
+
+            df_sorteos = df_sorteos.sort_values(
+                "fecha",
+                ascending=False,
+                kind="stable"
+            )
+
+            ultimo_sorteo = df_sorteos.head(1)
+
+            raw_ultimo = (
+                ultimo_sorteo[columnas_numeros]
+                .apply(pd.to_numeric, errors="coerce")
+                .values.flatten()
+            )
+
+            numeros_ultimo = sorted(
+                int(n)
+                for n in raw_ultimo
+                if pd.notna(n) and 1 <= int(n) <= 28
+            )
+
+            ultimos_tres = df_sorteos.head(3)
+
+            numeros_tres = (
+                ultimos_tres[columnas_numeros]
+                .apply(pd.to_numeric, errors="coerce")
+                .values.flatten()
+            )
+
+            numeros_tres = pd.Series(
+                numeros_tres
+            ).dropna().astype(int)
+
+            numeros_tres = numeros_tres[
+                numeros_tres.between(1, 28)
+            ]
+
+            conteo_tres = numeros_tres.value_counts()
+
+            repetidos_tres = sorted(
+                int(numero)
+                for numero, frecuencia in conteo_tres.items()
+                if frecuencia >= 2
+            )
+
+            destacados_rojo = (
+                set(numeros_ultimo) | set(repetidos_tres)
+            )
+
+        # =========================================
         # CUADRÍCULA HTML DE CUATRO COLUMNAS
         # =========================================
 
@@ -326,6 +387,12 @@ if archivo is not None:
 
                 for numero in numeros_finales:
 
+                    color_numero = (
+                        "red"
+                        if numero in destacados_rojo
+                        else "black"
+                    )
+
                     contenido += (
                         "<div style='"
                         "text-align:center;"
@@ -334,6 +401,7 @@ if archivo is not None:
                         "line-height:1.35;"
                         "padding:1px 0;"
                         "white-space:nowrap;"
+                        "color:" + color_numero + ";"
                         "'>"
                         + str(numero) +
                         "</div>"
@@ -384,64 +452,6 @@ if archivo is not None:
             html_resultados,
             unsafe_allow_html=True
         )
-
-        # =========================================
-        # PREPARAR DATOS DE ÚLTIMOS SORTEOS
-        # =========================================
-
-        numeros_ultimo = []
-        repetidos_tres = []
-        destacados_rojo = set()
-
-        if "df_calculo" in st.session_state:
-
-            df_sorteos = st.session_state["df_calculo"].copy()
-
-            df_sorteos = df_sorteos.sort_values(
-                "fecha",
-                ascending=False,
-                kind="stable"
-            )
-
-            ultimo_sorteo = df_sorteos.head(1)
-
-            raw_ultimo = (
-                ultimo_sorteo[columnas_numeros]
-                .apply(pd.to_numeric, errors="coerce")
-                .values.flatten()
-            )
-
-            numeros_ultimo = sorted(
-                int(n)
-                for n in raw_ultimo
-                if pd.notna(n) and 1 <= int(n) <= 28
-            )
-
-            ultimos_tres = df_sorteos.head(3)
-
-            numeros_tres = (
-                ultimos_tres[columnas_numeros]
-                .apply(pd.to_numeric, errors="coerce")
-                .values.flatten()
-            )
-
-            numeros_tres = pd.Series(
-                numeros_tres
-            ).dropna().astype(int)
-
-            numeros_tres = numeros_tres[
-                numeros_tres.between(1, 28)
-            ]
-
-            conteo_tres = numeros_tres.value_counts()
-
-            repetidos_tres = sorted(
-                int(numero)
-                for numero, frecuencia in conteo_tres.items()
-                if frecuencia >= 2
-            )
-
-            destacados_rojo = set(numeros_ultimo) | set(repetidos_tres)
 
         # =========================================
         # 10 NÚMEROS MÁS FRECUENTES
@@ -506,14 +516,22 @@ if archivo is not None:
             if diez_numeros:
 
                 partes_diez = []
+
                 for item in diez_numeros:
+
                     num = int(item[0])
+
                     if num in destacados_rojo:
+
                         partes_diez.append(
                             f"<span style='color:red;'>{num}</span>"
                         )
+
                     else:
-                        partes_diez.append(f"<span>{num}</span>")
+
+                        partes_diez.append(
+                            f"<span>{num}</span>"
+                        )
 
                 numeros_html = ", ".join(partes_diez)
 
