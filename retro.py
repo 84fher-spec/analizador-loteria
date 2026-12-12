@@ -31,25 +31,22 @@ def frec(data, columnas):
     c = nums.value_counts().reindex(range(1, 40), fill_value=0)
     return c.sort_values(ascending=False)
 
-def dos_niveles_descartando_solo_n2(freq_series, descartados_n2):
+def solo_nivel2_descartando_previos(freq_series, ya_aparecidos):
     """
-    Toma los 2 niveles de frecuencia más altos disponibles en el periodo,
-    descartando únicamente los números que ya fueron nivel 2 en el periodo anterior.
+    Descarta los números ya aparecidos en periodos anteriores (de 24m hacia 4m)
+    y toma estrictamente los números del 2.º nivel de frecuencia más alto disponible.
     """
-    disponibles = freq_series[[int(n) for n in freq_series.index if int(n) not in descartados_n2]]
+    disponibles = freq_series[[int(n) for n in freq_series.index if int(n) not in ya_aparecidos]]
     if disponibles.empty:
-        return [], set()
+        return []
 
-    niveles_altos = sorted(disponibles.unique(), reverse=True)[:2]
-    seleccion = sorted([int(n) for n, cnt in disponibles.items() if cnt in niveles_altos])
+    niveles_ordenados = sorted(disponibles.unique(), reverse=True)
+    if len(niveles_ordenados) < 2:
+        return []
 
-    # El segundo nivel más alto (si existe) es el nivel 2 de este periodo
-    solo_n2 = set()
-    if len(niveles_altos) >= 2:
-        valor_n2 = niveles_altos[1]
-        solo_n2 = {int(n) for n, cnt in disponibles.items() if cnt == valor_n2}
-
-    return seleccion, solo_n2
+    segundo_nivel = niveles_ordenados[1]
+    seleccion = [int(n) for n, cnt in disponibles.items() if cnt == segundo_nivel]
+    return sorted(seleccion)
 
 def extraer_nums_sorteos(data, columnas):
     if data.empty:
@@ -95,14 +92,14 @@ if archivo is not None:
             for nombre, dias in PERIODOS
         }
 
-        # De derecha a izquierda: 24m -> 16m -> 8m -> 4m, descartando solo el nivel 2 del paso anterior
+        # Descarte acumulativo de derecha a izquierda: 24m -> 16m -> 8m -> 4m (estricto nivel 2)
         orden_descarte = ["24 meses", "16 meses", "8 meses", "4 meses"]
-        descartados_n2 = set()
-        dos_niveles_por_periodo = {}
+        ya_aparecidos = set()
+        nivel2_por_periodo = {}
         for nombre in orden_descarte:
-            seleccion, n2_actual = dos_niveles_descartando_solo_n2(resultados[nombre], descartados_n2)
-            dos_niveles_por_periodo[nombre] = seleccion
-            descartados_n2 = n2_actual
+            seleccion = solo_nivel2_descartando_previos(resultados[nombre], ya_aparecidos)
+            nivel2_por_periodo[nombre] = seleccion
+            ya_aparecidos.update(seleccion)
 
         # Top 10 más frecuentes en los 4 periodos
         frec_acumulada = pd.Series(0, index=range(1, 40), dtype=int)
@@ -122,7 +119,7 @@ if archivo is not None:
 
         st.session_state.analisis = {
             "resultados": resultados,
-            "dos_niveles_por_periodo": dos_niveles_por_periodo,
+            "nivel2_por_periodo": nivel2_por_periodo,
             "top10_4periodos": top10_4periodos,
             "nums_ultimo_sorteo": nums_ultimo_sorteo,
             "repetidos_u4": repetidos_u4,
@@ -134,7 +131,7 @@ if archivo is not None:
 if "analisis" in st.session_state:
     datos = st.session_state.analisis
     resultados = datos["resultados"]
-    dos_niveles_por_periodo = datos["dos_niveles_por_periodo"]
+    nivel2_por_periodo = datos["nivel2_por_periodo"]
     top10_4periodos = datos["top10_4periodos"]
     nums_ultimo_sorteo = datos["nums_ultimo_sorteo"]
     repetidos_u4 = datos["repetidos_u4"]
@@ -151,54 +148,60 @@ if "analisis" in st.session_state:
             text-align: center;
         }
         .tabla-frec-4col th {
-            padding: 4px 1px;
-            font-size: 13px;
+            padding: 6px 1px;
+            font-size: 16px;
+            font-weight: 700;
             white-space: nowrap;
         }
         .tabla-frec-4col td.celda-periodo {
-            padding: 3px 1px;
-            border-bottom: 1px solid rgba(128, 128, 128, 0.2);
-            font-size: 15px;
+            padding: 4px 1px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.22);
+            font-size: 18px;
+            font-weight: 600;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        .fila-dos-niveles td {
-            padding-top: 8px;
-            padding-bottom: 8px;
+        .fila-nivel2 td {
+            padding-top: 10px;
+            padding-bottom: 10px;
             padding-left: 2px;
             padding-right: 2px;
             border-top: 2px solid rgba(128, 128, 128, 0.45);
             border-bottom: 2px solid rgba(128, 128, 128, 0.45);
-            font-size: 13px;
+            font-size: 16px;
+            font-weight: 600;
             white-space: normal;
             overflow-wrap: anywhere;
-            line-height: 1.35;
+            line-height: 1.4;
         }
         @media (max-width: 480px) {
             .tabla-frec-4col th {
-                padding: 3px 1px;
-                font-size: 11px;
-            }
-            .tabla-frec-4col td.celda-periodo {
-                padding: 2px 1px;
+                padding: 4px 1px;
                 font-size: 13px;
             }
-            .fila-dos-niveles td {
-                font-size: 12px;
-                line-height: 1.3;
+            .tabla-frec-4col td.celda-periodo {
+                padding: 3px 0px;
+                font-size: 15px;
+            }
+            .fila-nivel2 td {
+                padding-left: 1px;
+                padding-right: 1px;
+                font-size: 14px;
+                line-height: 1.35;
             }
         }
         .freq-gris {
             color: #808080;
             font-size: 0.85em;
+            font-weight: 400;
         }
         </style>
         """,
         unsafe_allow_html=True,
     )
 
-    # Tabla de 4 columnas + fila debajo de cada periodo con los 2 niveles más altos (descartando solo nivel 2)
+    # Tabla de 4 columnas + fila debajo de cada periodo con estricto nivel 2 (descarte 24m -> 4m)
     st.subheader("📊 Frecuencias")
     nombres_periodos = [nombre for nombre, _ in PERIODOS]
 
@@ -214,9 +217,9 @@ if "analisis" in st.session_state:
             html += f"<td class='celda-periodo'>{num} <span class='freq-gris'>({f})</span></td>"
         html += "</tr>"
 
-    html += "<tr class='fila-dos-niveles'>"
+    html += "<tr class='fila-nivel2'>"
     for k in nombres_periodos:
-        nums_col = dos_niveles_por_periodo.get(k, [])
+        nums_col = nivel2_por_periodo.get(k, [])
         html += f"<td>{formatear_lista_roja(nums_col, destacados_rojos)}</td>"
     html += "</tr>"
 
