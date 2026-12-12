@@ -31,21 +31,21 @@ def frec(data, columnas):
     c = nums.value_counts().reindex(range(1, 40), fill_value=0)
     return c.sort_values(ascending=False)
 
-def niveles_1_y_2_estrictos(freq_series, ya_aparecidos):
+def niveles_1_2_y_3_estrictos(freq_series, ya_aparecidos):
     """
-    Toma estrictamente los números del 1.er y 2.º nivel de frecuencia del periodo,
+    Toma estrictamente los números de los niveles 1, 2 y 3 de frecuencia del periodo,
     descartando los que ya aparecieron en periodos anteriores (24m -> 16m -> 8m -> 4m).
     """
     if freq_series.empty:
         return []
 
-    dos_niveles_frec = set(sorted(freq_series.unique(), reverse=True)[:2])
-    candidatos_n1_n2 = [
+    tres_niveles_frec = set(sorted(freq_series.unique(), reverse=True)[:3])
+    candidatos_n1_n2_n3 = [
         int(num)
         for num, cnt in freq_series.items()
-        if cnt in dos_niveles_frec and int(num) not in ya_aparecidos
+        if cnt in tres_niveles_frec and int(num) not in ya_aparecidos
     ]
-    return sorted(candidatos_n1_n2)
+    return sorted(candidatos_n1_n2_n3)
 
 def extraer_nums_sorteos(data, columnas):
     if data.empty:
@@ -91,13 +91,13 @@ if archivo is not None:
             for nombre, dias in PERIODOS
         }
 
-        # Descarte de derecha a izquierda: 24m -> 16m -> 8m -> 4m (estricto nivel 1 y 2)
+        # Descarte de derecha a izquierda: 24m -> 16m -> 8m -> 4m (estricto niveles 1, 2 y 3)
         orden_descarte = ["24 meses", "16 meses", "8 meses", "4 meses"]
         ya_aparecidos = set()
-        nivel2_por_periodo = {}
+        niveles_por_periodo = {}
         for nombre in orden_descarte:
-            seleccion = niveles_1_y_2_estrictos(resultados[nombre], ya_aparecidos)
-            nivel2_por_periodo[nombre] = seleccion
+            seleccion = niveles_1_2_y_3_estrictos(resultados[nombre], ya_aparecidos)
+            niveles_por_periodo[nombre] = seleccion
             ya_aparecidos.update(seleccion)
 
         # Top 10 más frecuentes en los 4 periodos
@@ -118,7 +118,7 @@ if archivo is not None:
 
         st.session_state.analisis = {
             "resultados": resultados,
-            "nivel2_por_periodo": nivel2_por_periodo,
+            "niveles_por_periodo": niveles_por_periodo,
             "top10_4periodos": top10_4periodos,
             "nums_ultimo_sorteo": nums_ultimo_sorteo,
             "repetidos_u3": repetidos_u3,
@@ -130,7 +130,7 @@ if archivo is not None:
 if "analisis" in st.session_state:
     datos = st.session_state.analisis
     resultados = datos["resultados"]
-    nivel2_por_periodo = datos["nivel2_por_periodo"]
+    niveles_por_periodo = datos["niveles_por_periodo"]
     top10_4periodos = datos["top10_4periodos"]
     nums_ultimo_sorteo = datos["nums_ultimo_sorteo"]
     repetidos_u3 = datos["repetidos_u3"]
@@ -200,7 +200,7 @@ if "analisis" in st.session_state:
         unsafe_allow_html=True,
     )
 
-    # Tabla de 4 columnas + fila debajo de cada periodo (estricto nivel 1 y 2, descarte 24m -> 4m)
+    # Tabla de 4 columnas + fila debajo de cada periodo (estricto niveles 1, 2 y 3, descarte 24m -> 4m)
     st.subheader("📊 Frecuencias")
     nombres_periodos = [nombre for nombre, _ in PERIODOS]
 
@@ -218,7 +218,7 @@ if "analisis" in st.session_state:
 
     html += "<tr class='fila-nivel2'>"
     for k in nombres_periodos:
-        nums_col = nivel2_por_periodo.get(k, [])
+        nums_col = niveles_por_periodo.get(k, [])
         html += f"<td>{formatear_lista_roja(nums_col, destacados_rojos)}</td>"
     html += "</tr>"
 
