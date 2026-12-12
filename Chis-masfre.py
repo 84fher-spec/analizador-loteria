@@ -386,6 +386,64 @@ if archivo is not None:
         )
 
         # =========================================
+        # PREPARAR DATOS DE ÚLTIMOS SORTEOS
+        # =========================================
+
+        numeros_ultimo = []
+        repetidos_tres = []
+        destacados_rojo = set()
+
+        if "df_calculo" in st.session_state:
+
+            df_sorteos = st.session_state["df_calculo"].copy()
+
+            df_sorteos = df_sorteos.sort_values(
+                "fecha",
+                ascending=False,
+                kind="stable"
+            )
+
+            ultimo_sorteo = df_sorteos.head(1)
+
+            raw_ultimo = (
+                ultimo_sorteo[columnas_numeros]
+                .apply(pd.to_numeric, errors="coerce")
+                .values.flatten()
+            )
+
+            numeros_ultimo = sorted(
+                int(n)
+                for n in raw_ultimo
+                if pd.notna(n) and 1 <= int(n) <= 28
+            )
+
+            ultimos_tres = df_sorteos.head(3)
+
+            numeros_tres = (
+                ultimos_tres[columnas_numeros]
+                .apply(pd.to_numeric, errors="coerce")
+                .values.flatten()
+            )
+
+            numeros_tres = pd.Series(
+                numeros_tres
+            ).dropna().astype(int)
+
+            numeros_tres = numeros_tres[
+                numeros_tres.between(1, 28)
+            ]
+
+            conteo_tres = numeros_tres.value_counts()
+
+            repetidos_tres = sorted(
+                int(numero)
+                for numero, frecuencia in conteo_tres.items()
+                if frecuencia >= 2
+            )
+
+            destacados_rojo = set(numeros_ultimo) | set(repetidos_tres)
+
+        # =========================================
         # 10 NÚMEROS MÁS FRECUENTES
         # EN LOS CUATRO PERIODOS COMPLETOS
         # =========================================
@@ -447,10 +505,17 @@ if archivo is not None:
 
             if diez_numeros:
 
-                numeros_texto = ", ".join(
-                    str(item[0])
-                    for item in diez_numeros
-                )
+                partes_diez = []
+                for item in diez_numeros:
+                    num = int(item[0])
+                    if num in destacados_rojo:
+                        partes_diez.append(
+                            f"<span style='color:red;'>{num}</span>"
+                        )
+                    else:
+                        partes_diez.append(f"<span>{num}</span>")
+
+                numeros_html = ", ".join(partes_diez)
 
                 st.markdown(
                     f"""
@@ -462,17 +527,7 @@ if archivo is not None:
                         padding:2px 0;
                         margin:0;
                     ">
-                        {numeros_texto}
-                    </div>
-                    <div style="
-                        font-size:12px;
-                        color:#888;
-                        margin-top:2px;
-                        line-height:1.2;
-                    ">
-                        Se encontraron {len(candidatos_comunes)}
-                        números presentes en los cuatro periodos.
-                        Se muestran los 10 mejor posicionados.
+                        {numeros_html}
                     </div>
                     """,
                     unsafe_allow_html=True
@@ -517,16 +572,8 @@ if archivo is not None:
 
         if "df_calculo" in st.session_state:
 
-            df_sorteos = st.session_state["df_calculo"].copy()
-
-            df_sorteos = df_sorteos.sort_values(
-                "fecha",
-                ascending=False,
-                kind="stable"
-            )
-
             # =====================================
-            # ÚLTIMA COMBINACIÓN GANADORA
+            # ÚLTIMO SORTEO
             # =====================================
 
             st.markdown(
@@ -538,24 +585,10 @@ if archivo is not None:
                     margin:2px 0;
                     line-height:1.25;
                 ">
-                    Última combinación ganadora
+                    Último sorteo
                 </div>
                 """,
                 unsafe_allow_html=True
-            )
-
-            ultimo_sorteo = df_sorteos.head(1)
-
-            numeros_ultimo = (
-                ultimo_sorteo[columnas_numeros]
-                .apply(pd.to_numeric, errors="coerce")
-                .values.flatten()
-            )
-
-            numeros_ultimo = sorted(
-                int(n)
-                for n in numeros_ultimo
-                if pd.notna(n) and 1 <= int(n) <= 28
             )
 
             if numeros_ultimo:
@@ -582,8 +615,7 @@ if archivo is not None:
                 st.info("No se encontró una combinación válida.")
 
             # =====================================
-            # NÚMEROS REPETIDOS EN LOS ÚLTIMOS
-            # TRES SORTEOS
+            # ÚLTIMOS 3 SORTEOS (2 O MÁS REPETICIONES)
             # =====================================
 
             st.markdown(
@@ -600,35 +632,10 @@ if archivo is not None:
                     margin:2px 0;
                     line-height:1.25;
                 ">
-                    Números que salieron 2 o más veces
-                    en los últimos 3 sorteos
+                    Últimos 3 sorteos (2 o más repeticiones).
                 </div>
                 """,
                 unsafe_allow_html=True
-            )
-
-            ultimos_tres = df_sorteos.head(3)
-
-            numeros_tres = (
-                ultimos_tres[columnas_numeros]
-                .apply(pd.to_numeric, errors="coerce")
-                .values.flatten()
-            )
-
-            numeros_tres = pd.Series(
-                numeros_tres
-            ).dropna().astype(int)
-
-            numeros_tres = numeros_tres[
-                numeros_tres.between(1, 28)
-            ]
-
-            conteo_tres = numeros_tres.value_counts()
-
-            repetidos_tres = sorted(
-                int(numero)
-                for numero, frecuencia in conteo_tres.items()
-                if frecuencia >= 2
             )
 
             if repetidos_tres:
