@@ -31,28 +31,15 @@ def frec(data, columnas):
     c = nums.value_counts().reindex(range(1, 40), fill_value=0)
     return c.sort_values(ascending=False)
 
-def seleccionar_nivel2(freq_series, excluidos, cantidad=18):
-    """Selecciona números priorizando balance por rango y paridad, descartando excluidos."""
-    disponibles = [int(n) for n in freq_series.index if int(n) not in excluidos]
+def top_dos_niveles_frecuencia(freq_series, excluidos):
+    """Toma los números pertenecientes a los 2 valores de frecuencia más altos disponibles."""
+    disponibles = freq_series[[int(n) for n in freq_series.index if int(n) not in excluidos]]
+    if disponibles.empty:
+        return []
 
-    grupos = [
-        [n for n in disponibles if 1 <= n <= 9],
-        [n for n in disponibles if 10 <= n <= 19],
-        [n for n in disponibles if 20 <= n <= 29],
-        [n for n in disponibles if 30 <= n <= 39],
-    ]
-
-    sel = []
-    for g in grupos:
-        pares = [n for n in g if n % 2 == 0]
-        nones = [n for n in g if n % 2 != 0]
-        sel += pares[:2] + nones[:2]
-
-    faltan = [n for n in disponibles if n not in sel]
-    while len(sel) < cantidad and faltan:
-        sel.append(faltan.pop(0))
-
-    return sorted(sel[:cantidad])
+    niveles_altos = sorted(disponibles.unique(), reverse=True)[:2]
+    seleccion = [int(n) for n, cnt in disponibles.items() if cnt in niveles_altos]
+    return sorted(seleccion)
 
 def extraer_nums_sorteos(data, columnas):
     if data.empty:
@@ -61,14 +48,16 @@ def extraer_nums_sorteos(data, columnas):
     vals = pd.Series(nums.values.flatten()).dropna().astype(int)
     return [int(n) for n in vals if 1 <= int(n) <= 39]
 
-def formatear_numeros_rojos(numeros, destacados_rojos):
+def formatear_lista_roja(numeros, destacados_rojos):
+    if not numeros:
+        return "<span class='freq-gris'>—</span>"
     partes = []
     for n in numeros:
         if n in destacados_rojos:
             partes.append(f"<span style='color:#d92626; font-weight:700;'>{n}</span>")
         else:
             partes.append(f"<span>{n}</span>")
-    return ", ".join(partes) if partes else "Ninguno"
+    return ", ".join(partes)
 
 # =========================================
 # PROCESO PRINCIPAL
@@ -96,13 +85,13 @@ if archivo is not None:
             for nombre, dias in PERIODOS
         }
 
-        # Nivel 2 descartando de derecha a izquierda: 24m -> 16m -> 8m -> 4m
+        # Dos niveles de frecuencia más altos descartando de derecha a izquierda: 24m -> 16m -> 8m -> 4m
         orden_descarte = ["24 meses", "16 meses", "8 meses", "4 meses"]
         usados = set()
-        nivel2_por_periodo = {}
+        dos_niveles_por_periodo = {}
         for nombre in orden_descarte:
-            seleccion = seleccionar_nivel2(resultados[nombre], usados, cantidad=18)
-            nivel2_por_periodo[nombre] = seleccion
+            seleccion = top_dos_niveles_frecuencia(resultados[nombre], usados)
+            dos_niveles_por_periodo[nombre] = seleccion
             usados.update(seleccion)
 
         # Top 10 más frecuentes en los 4 periodos
@@ -123,7 +112,7 @@ if archivo is not None:
 
         st.session_state.analisis = {
             "resultados": resultados,
-            "nivel2_por_periodo": nivel2_por_periodo,
+            "dos_niveles_por_periodo": dos_niveles_por_periodo,
             "top10_4periodos": top10_4periodos,
             "nums_ultimo_sorteo": nums_ultimo_sorteo,
             "repetidos_u4": repetidos_u4,
@@ -135,7 +124,7 @@ if archivo is not None:
 if "analisis" in st.session_state:
     datos = st.session_state.analisis
     resultados = datos["resultados"]
-    nivel2_por_periodo = datos["nivel2_por_periodo"]
+    dos_niveles_por_periodo = datos["dos_niveles_por_periodo"]
     top10_4periodos = datos["top10_4periodos"]
     nums_ultimo_sorteo = datos["nums_ultimo_sorteo"]
     repetidos_u4 = datos["repetidos_u4"]
@@ -159,10 +148,23 @@ if "analisis" in st.session_state:
             overflow: hidden;
             text-overflow: ellipsis;
         }
+        .fila-dos-niveles td {
+            padding-top: 8px;
+            padding-bottom: 8px;
+            border-top: 2px solid rgba(128, 128, 128, 0.45);
+            border-bottom: 2px solid rgba(128, 128, 128, 0.45);
+            white-space: normal;
+            overflow: visible;
+            line-height: 1.35;
+        }
         @media (max-width: 480px) {
             .tabla-frec-4col th, .tabla-frec-4col td {
                 padding: 3px 1px;
                 font-size: 11px;
+            }
+            .fila-dos-niveles td {
+                font-size: 10px;
+                line-height: 1.3;
             }
         }
         .freq-gris {
@@ -173,7 +175,7 @@ if "analisis" in st.session_state:
         unsafe_allow_html=True,
     )
 
-    # 1, 2 y 3: Tabla de 4 columnas ajustada a móvil con frecuencias en gris
+    # Tabla de 4 columnas + fila debajo de cada periodo con los 2 niveles más altos (descarte 24m -> 4m)
     st.subheader("📊 Frecuencias")
     nombres_periodos = [nombre for nombre, _ in PERIODOS]
 
@@ -189,23 +191,21 @@ if "analisis" in st.session_state:
             html += f"<td>{num} <span class='freq-gris'>({f})</span></td>"
         html += "</tr>"
 
+    html += "<tr class='fila-dos-niveles'>"
+    for k in nombres_periodos:
+        nums_col = dos_niveles_por_periodo.get(k, [])
+        html += f"<td>{formatear_lista_rojos(nums_col, destacados_rojos)}</td>"
+    html += "</tr>"
+
     html += "</tbody></table>"
     st.markdown(html, unsafe_allow_html=True)
 
-    # 5 y 8: Más frecuentes nivel 2 por periodo (descarte derecha -> izquierda)
-    st.markdown("---")
-    st.subheader("🎯 Más frecuentes nivel 2 (descarte 24m → 4m)")
-    for nombre in nombres_periodos:
-        nums_periodo = nivel2_por_periodo.get(nombre, [])
-        texto_nums = formatear_numeros_rojos(nums_periodo, destacados_rojos)
-        st.markdown(f"**{nombre}:** {texto_nums}", unsafe_allow_html=True)
-
-    # 6 y 8: 10 números más frecuentes en los 4 periodos
+    # 10 números más frecuentes en los 4 periodos
     st.markdown("---")
     st.subheader("🏆 10 más frecuentes en los 4 periodos")
-    st.markdown(formatear_numeros_rojos(top10_4periodos, destacados_rojos), unsafe_allow_html=True)
+    st.markdown(formatear_lista_roja(top10_4periodos, destacados_rojos), unsafe_allow_html=True)
 
-    # 7: Último sorteo y últimos 4 sorteos con 2 o más apariciones en rojo
+    # Último sorteo y últimos 4 sorteos con 2 o más apariciones en rojo
     st.markdown("---")
     st.subheader("🔴 Sorteos recientes")
 
