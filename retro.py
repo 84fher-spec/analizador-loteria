@@ -194,7 +194,7 @@ if "analisis" in st.session_state:
     html += "<tr class='fila-dos-niveles'>"
     for k in nombres_periodos:
         nums_col = dos_niveles_por_periodo.get(k, [])
-        html += f"<td>{formatear_lista_rojos(nums_col, destacados_rojos)}</td>"
+        html += f"<td>{formatear_lista_roja(nums_col, destacados_rojos)}</td>"
     html += "</tr>"
 
     html += "</tbody></table>"
