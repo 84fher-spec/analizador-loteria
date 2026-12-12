@@ -31,13 +31,21 @@ def frec(data, columnas):
     c = nums.value_counts().reindex(range(1, 40), fill_value=0)
     return c.sort_values(ascending=False)
 
-def dos_mas_frecuentes_descartando(freq_series, ya_aparecidos, cantidad=2):
+def niveles_1_y_2_estrictos(freq_series, ya_aparecidos):
     """
-    Toma los `cantidad` (por defecto 2) números más frecuentes disponibles
-    descartando los que ya aparecieron en periodos anteriores.
+    Toma estrictamente los números del 1.er y 2.º nivel de frecuencia del periodo,
+    descartando los que ya aparecieron en periodos anteriores (24m -> 16m -> 8m -> 4m).
     """
-    disponibles = [int(n) for n in freq_series.index if int(n) not in ya_aparecidos]
-    return sorted(disponibles[:cantidad])
+    if freq_series.empty:
+        return []
+
+    dos_niveles_frec = set(sorted(freq_series.unique(), reverse=True)[:2])
+    candidatos_n1_n2 = [
+        int(num)
+        for num, cnt in freq_series.items()
+        if cnt in dos_niveles_frec and int(num) not in ya_aparecidos
+    ]
+    return sorted(candidatos_n1_n2)
 
 def extraer_nums_sorteos(data, columnas):
     if data.empty:
@@ -48,7 +56,7 @@ def extraer_nums_sorteos(data, columnas):
 
 def formatear_lista_roja(numeros, destacados_rojos):
     if not numeros:
-        return "<span class='freq-gris'>—</span>"
+        return "<span class='freq-gris'>ninguno</span>"
     partes = []
     for n in numeros:
         if n in destacados_rojos:
@@ -83,12 +91,12 @@ if archivo is not None:
             for nombre, dias in PERIODOS
         }
 
-        # Descarte de derecha a izquierda: 24m -> 16m -> 8m -> 4m (2 números por periodo)
+        # Descarte de derecha a izquierda: 24m -> 16m -> 8m -> 4m (estricto nivel 1 y 2)
         orden_descarte = ["24 meses", "16 meses", "8 meses", "4 meses"]
         ya_aparecidos = set()
         nivel2_por_periodo = {}
         for nombre in orden_descarte:
-            seleccion = dos_mas_frecuentes_descartando(resultados[nombre], ya_aparecidos, cantidad=2)
+            seleccion = niveles_1_y_2_estrictos(resultados[nombre], ya_aparecidos)
             nivel2_por_periodo[nombre] = seleccion
             ya_aparecidos.update(seleccion)
 
@@ -192,7 +200,7 @@ if "analisis" in st.session_state:
         unsafe_allow_html=True,
     )
 
-    # Tabla de 4 columnas + fila debajo de cada periodo (descarte 24m -> 4m)
+    # Tabla de 4 columnas + fila debajo de cada periodo (estricto nivel 1 y 2, descarte 24m -> 4m)
     st.subheader("📊 Frecuencias")
     nombres_periodos = [nombre for nombre, _ in PERIODOS]
 
@@ -228,10 +236,10 @@ if "analisis" in st.session_state:
 
     ultimo_rojo_html = ", ".join(
         f"<span style='color:#d92626; font-weight:700;'>{n}</span>" for n in nums_ultimo_sorteo
-    ) if nums_ultimo_sorteo else "Ninguno"
+    ) if nums_ultimo_sorteo else "ninguno"
     st.markdown(f"**Último sorteo:** {ultimo_rojo_html}", unsafe_allow_html=True)
 
     rep4_rojo_html = ", ".join(
         f"<span style='color:#d92626; font-weight:700;'>{n}</span>" for n in repetidos_u4
-    ) if repetidos_u4 else "Ninguno"
+    ) if repetidos_u4 else "ninguno"
     st.markdown(f"**Últimos 4 sorteos (2 o más apariciones):** {rep4_rojo_html}", unsafe_allow_html=True)
