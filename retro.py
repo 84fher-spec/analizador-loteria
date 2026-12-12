@@ -31,22 +31,13 @@ def frec(data, columnas):
     c = nums.value_counts().reindex(range(1, 40), fill_value=0)
     return c.sort_values(ascending=False)
 
-def solo_nivel2_descartando_previos(freq_series, ya_aparecidos):
+def dos_mas_frecuentes_descartando(freq_series, ya_aparecidos, cantidad=2):
     """
-    Descarta los números ya aparecidos en periodos anteriores (de 24m hacia 4m)
-    y toma estrictamente los números del 2.º nivel de frecuencia más alto disponible.
+    Toma los `cantidad` (por defecto 2) números más frecuentes disponibles
+    descartando los que ya aparecieron en periodos anteriores.
     """
-    disponibles = freq_series[[int(n) for n in freq_series.index if int(n) not in ya_aparecidos]]
-    if disponibles.empty:
-        return []
-
-    niveles_ordenados = sorted(disponibles.unique(), reverse=True)
-    if len(niveles_ordenados) < 2:
-        return []
-
-    segundo_nivel = niveles_ordenados[1]
-    seleccion = [int(n) for n, cnt in disponibles.items() if cnt == segundo_nivel]
-    return sorted(seleccion)
+    disponibles = [int(n) for n in freq_series.index if int(n) not in ya_aparecidos]
+    return sorted(disponibles[:cantidad])
 
 def extraer_nums_sorteos(data, columnas):
     if data.empty:
@@ -92,12 +83,12 @@ if archivo is not None:
             for nombre, dias in PERIODOS
         }
 
-        # Descarte acumulativo de derecha a izquierda: 24m -> 16m -> 8m -> 4m (estricto nivel 2)
+        # Descarte de derecha a izquierda: 24m -> 16m -> 8m -> 4m (2 números por periodo)
         orden_descarte = ["24 meses", "16 meses", "8 meses", "4 meses"]
         ya_aparecidos = set()
         nivel2_por_periodo = {}
         for nombre in orden_descarte:
-            seleccion = solo_nivel2_descartando_previos(resultados[nombre], ya_aparecidos)
+            seleccion = dos_mas_frecuentes_descartando(resultados[nombre], ya_aparecidos, cantidad=2)
             nivel2_por_periodo[nombre] = seleccion
             ya_aparecidos.update(seleccion)
 
@@ -201,7 +192,7 @@ if "analisis" in st.session_state:
         unsafe_allow_html=True,
     )
 
-    # Tabla de 4 columnas + fila debajo de cada periodo con estricto nivel 2 (descarte 24m -> 4m)
+    # Tabla de 4 columnas + fila debajo de cada periodo (descarte 24m -> 4m)
     st.subheader("📊 Frecuencias")
     nombres_periodos = [nombre for nombre, _ in PERIODOS]
 
